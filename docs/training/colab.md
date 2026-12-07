@@ -1,9 +1,12 @@
-# Authorized 4B Colab execution
+# Authorized Colab training
 
 Prefer G4/L4 for the 4B test recipe, with an explicit T4 fallback when unavailable. Keep Qwen4
 as the configured main model, with its compatibility blocker intact. This task
 uses Qwen/Qwen3.5-4B and the existing Clef decision, conditional span pointer and
 generation objectives. Source checks are not GPU or quality acceptance.
+`--model-profile test-9b` explicitly selects the official Qwen3.5-9B candidate;
+use a separate work directory, source manifests, dataset admission and checkpoints.
+The default test model and generated notebook remain 4B.
 
 ## Research integrated
 
@@ -30,6 +33,19 @@ generation objectives. Source checks are not GPU or quality acceptance.
 - [GLiDE](https://huggingface.co/papers/2611.26509): multi-teacher probability
   distillation is a later measured experiment. Its bidirectional attention changes
   are not applied to a backbone that also trains a causal generation objective.
+- [Unsloth's Qwen3.5 guide](https://unsloth.ai/docs/models/qwen3.5/fine-tune)
+  favors BF16 LoRA and warns of unusually large 4-bit quantization differences.
+  The 9B candidate therefore starts with a BF16 memory/gradient probe. Its reported
+  22 GB footprint describes Unsloth's implementation, not this three-objective
+  trainer. NF4 remains an explicit capacity experiment, not evidence of equivalent quality.
+- The existing native adapter already follows the useful parts of
+  [Unsloth's LoRA guidance](https://unsloth.ai/docs/get-started/fine-tuning-llms-guide/lora-hyperparameters-guide):
+  frozen base weights, attention/MLP adapters with rank/alpha 16, batch 1 with
+  accumulation, and activation checkpointing. Generation projects logits for the
+  response window and masks prompt/padding loss. Save optimizer, scheduler and RNG state for recovery;
+  adapter weights alone are insufficient. Keep the separate decision and pointer
+  objectives and grouped splits. These methods do not add an Unsloth dependency
+  or establish its advertised performance in this implementation.
 
 ## Execution
 

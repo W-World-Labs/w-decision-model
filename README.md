@@ -83,6 +83,7 @@ The maintained Mind entrypoints share `scripts/mind_models.py`:
 | --- | --- | --- | --- |
 | `main` (default) | `Qwen/Qwen4-35B-A3B` | `/private/models/Qwen/Qwen4-35B-A3B` | Dependency upgrade implemented; full-checkpoint GPU qualification pending |
 | `test` | `Qwen/Qwen3.5-4B` | `/private/models/Qwen/Qwen3.5-4B` | T4 NF4/FP32 synthetic integration verified; real-data quality unqualified |
+| `test-9b` | `Qwen/Qwen3.5-9B` | `/private/models/Qwen/Qwen3.5-9B` | L4 BF16 synthetic integration verified; real-data quality unqualified |
 
 `--base` overrides the local directory, not the selected model. The trainer checks
 the checkpoint architecture and dimensions before importing the GPU stack, and
@@ -94,6 +95,7 @@ Run this read-only check without installing any training packages:
 
     python3 scripts/mind_models.py --model-profile main
     python3 scripts/mind_models.py --model-profile test
+    python3 scripts/mind_models.py --model-profile test-9b
 
 The main check exits 2 until full-checkpoint training, recovery and reload are
 qualified. Setup and training stop before installation, allocation or run creation.
@@ -132,12 +134,18 @@ automatic MoE selector needs CUDA device properties absent from PyTorch 2.8.
   including original/trained dev/test evaluation, complete-checkpoint recovery from
   step 1 to 2, and exact saved-adapter predictions and generated text on eight test
   records after both initial training and recovery. These are synthetic integration checks.
-- A reduced random Qwen4 architecture passed CPU integration and a T4 FP32
-  mixed-device check: the n-gram table remained on CPU, all three objectives had
+- The explicit Qwen3.5-9B candidate passed the same two-step L4 BF16 LoRA
+  training, full-checkpoint recovery from step 1 to 2, dev/test evaluation and
+  exact saved-adapter decision/pointer predictions and generated text on eight
+  test records after both runs. This used short synthetic records, batch 1,
+  accumulation 4 and gradient checkpointing; longer contexts and real-data
+  quality remain unqualified. It does not replace either configured model.
+- A reduced random Qwen4 architecture passed CPU integration, T4 FP32 and L4 BF16
+  mixed-device checks: the n-gram table remained on CPU, all three objectives had
   finite nonzero gradients, training resumed from step 1 to 2, and saved-adapter
   decision/pointer tensors and generated tokens reloaded identically. A synthetic
   image forward was finite. This checks integration paths, not the official 35B
-  weights, full-size GPU memory fit, BF16 behavior or model quality. The main gate
+  weights, full-size GPU memory fit or model quality. The main gate
   remains closed pending full-checkpoint acceptance.
 
 The local notebook is now `notebooks/mind_4b_local.ipynb`, generated with

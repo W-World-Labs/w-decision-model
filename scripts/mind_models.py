@@ -11,12 +11,14 @@ MODEL_PROFILES = {
                  'Full-checkpoint training, recovery and reload must pass before enabling main.'),
     'test': dict(model_id='Qwen/Qwen3.5-4B', model_type='qwen3_5',
                  hidden_size=2560, num_hidden_layers=32, training_blocker=None),
+    'test-9b': dict(model_id='Qwen/Qwen3.5-9B', model_type='qwen3_5',
+                    hidden_size=4096, num_hidden_layers=32, training_blocker=None),
 }
 
 
 def add_model_arguments(parser):
     parser.add_argument('--model-profile', choices=MODEL_PROFILES, default='main',
-                        help='main: Qwen4-35B-A3B; test: Qwen3.5-4B. No automatic fallback.')
+                        help='main: Qwen4-35B-A3B; test: Qwen3.5-4B; test-9b: Qwen3.5-9B. No automatic fallback.')
     parser.add_argument('--base', help='Existing original BF16 checkpoint directory; never downloaded.')
 
 
