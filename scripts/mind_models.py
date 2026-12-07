@@ -7,10 +7,8 @@ from pathlib import Path
 MODEL_PROFILES = {
     'main': dict(model_id='Qwen/Qwen4-35B-A3B', model_type='qwen4_moe',
                  hidden_size=2048, num_hidden_layers=40,
-                 training_blocker='The pinned Transformers 5.2.0 has no qwen4_moe architecture; '
-                 'the Transformers/PEFT decision stack has not been qualified for Qwen4. '
-                 'Upgrade and verify decision/pointer/generation gradients and adapter reload '
-                 'before enabling main-model training. Use --model-profile test for Qwen3.5-4B.'),
+                 training_blocker='The Transformers 5.27 Qwen4 recipe is under qualification. '
+                 'Full-checkpoint training, recovery and reload must pass before enabling main.'),
     'test': dict(model_id='Qwen/Qwen3.5-4B', model_type='qwen3_5',
                  hidden_size=2560, num_hidden_layers=32, training_blocker=None),
 }
@@ -24,6 +22,14 @@ def add_model_arguments(parser):
 
 def model_base(profile, base=None):
     return str(Path(base) if base else Path('/private/models') / MODEL_PROFILES[profile]['model_id'])
+
+
+def tokenizer_directory(base):
+    """Use Qwen's official fast compatibility tokenizer for exact span offsets."""
+    root=Path(base);config=root/'config.json'
+    if config.is_file() and json.loads(config.read_text()).get('model_type')=='qwen4_moe':
+        return root/'tokenizer-compat'
+    return root
 
 
 def require_training_support(profile):

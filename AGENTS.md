@@ -16,7 +16,7 @@
 
 ### 目录约定
 
-- **scripts/mind_models.py** 统一主基座 `Qwen/Qwen4-35B-A3B` 和测试模型 `Qwen/Qwen3.5-4B`。默认 main；当前固定 Transformers 5.2.0 缺少 Qwen4 架构，main 在安装/训练前显式停止，不能据此声称训练迁移已完成。test 需显式选择。兼容性证据与后续验收见 README；依赖升级与主基座 GPU 验收仍待完成。
+- **scripts/mind_models.py** 统一主基座 `Qwen/Qwen4-35B-A3B` 和测试模型 `Qwen/Qwen3.5-4B`。默认 main；当前固定 Transformers 5.27.0 已包含 Qwen4 架构，但完整主基座 GPU 训练、恢复和重载尚未验收，main 在安装/训练前显式停止，不能据此声称训练迁移已完成。test 需显式选择。兼容性证据与后续验收见 README；依赖已升级；主基座 GPU 验收仍待完成。
 - **scripts/train_mind.py、scripts/mind_pointer.py、scripts/mind_data.py** 决策、条件指针和生成训练，固定 tokenizer、标注范围和分组边界。
 - **scripts/mind_myworld.py、scripts/prepare_mind_cohort.py** 维护本地数据抽取、来源证据、分组划分和 cohort 样本精确覆盖。
 - **scripts/mind_api.py、scripts/mind_api_remote.py、scripts/mind_console.py、console/** 有界标注队列、CPU SSH worker 和 loopback 控制台，检查预算及不确定结果恢复。

@@ -146,9 +146,10 @@ def main(args):
     tok=None;student_identity=None
     if args.base:
         from transformers import AutoTokenizer
+        from mind_models import tokenizer_directory
         from prepare_mind_myworld import admit_row
-        tok=AutoTokenizer.from_pretrained(args.base,local_files_only=True)
-        student_identity=dict(base=args.base,tokenizer_sha256=checksum(Path(args.base)/'tokenizer.json'),limits=student_limits)
+        tok=AutoTokenizer.from_pretrained(tokenizer_directory(args.base),local_files_only=True,trust_remote_code=False)
+        student_identity=dict(base=args.base,tokenizer_sha256=checksum(tokenizer_directory(args.base)/'tokenizer.json'),limits=student_limits)
     if targets:
         assert tok is not None,'Accepted quotas require exact student-tokenizer admission.'
         assert set(targets)=={'train','dev','calibration','test'} and targets['train']>=64 and all(type(n) is int and n>=16 for n in targets.values())
@@ -156,7 +157,7 @@ def main(args):
         queue_sha256=checksum(args.bank/'review-queue.jsonl'), teacher=MODEL, endpoint=args.endpoint,
         guideline_version=GUIDELINE_VERSION, guideline_sha256=GUIDELINE_SHA256,
         extraction_prompt_sha256=digest(EXTRACTION), critique_prompt_sha256=digest(CRITIQUE),
-        code_sha256={p:checksum(Path(__file__).with_name(p)) for p in ('review_myworld.py','mind_myworld.py','mind_data.py','prepare_mind_myworld.py','prepare_myworld.py')},
+        code_sha256={p:checksum(Path(__file__).with_name(p)) for p in ('review_myworld.py','mind_models.py','mind_myworld.py','mind_data.py','prepare_mind_myworld.py','prepare_myworld.py')},
         accepted_targets=targets,student_admission=student_identity,
         label_tier='model-reviewed-silver', human_review=False,
         independence='Separate stateless extraction/critique prompts, SAME 27B weights; correlated errors remain.',

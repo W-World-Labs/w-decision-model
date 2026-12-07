@@ -81,7 +81,7 @@ The maintained Mind entrypoints share `scripts/mind_models.py`:
 
 | Profile | Official base | Default local checkpoint | Current training status |
 | --- | --- | --- | --- |
-| `main` (default) | `Qwen/Qwen4-35B-A3B` | `/private/models/Qwen/Qwen4-35B-A3B` | Blocked by the pinned training stack |
+| `main` (default) | `Qwen/Qwen4-35B-A3B` | `/private/models/Qwen/Qwen4-35B-A3B` | Dependency upgrade implemented; full-checkpoint GPU qualification pending |
 | `test` | `Qwen/Qwen3.5-4B` | `/private/models/Qwen/Qwen3.5-4B` | T4 NF4/FP32 synthetic integration verified; real-data quality unqualified |
 
 `--base` overrides the local directory, not the selected model. The trainer checks
@@ -95,26 +95,50 @@ Run this read-only check without installing any training packages:
     python3 scripts/mind_models.py --model-profile main
     python3 scripts/mind_models.py --model-profile test
 
-The main check exits 2 with the known blocker. Setup and training also stop before
-installing packages, allocating a GPU or creating a run. **Changing the base
-configuration does not complete the Qwen4 training migration.** Source inspection
-found these remaining compatibility requirements:
+The main check exits 2 until full-checkpoint training, recovery and reload are
+qualified. Setup and training stop before installation, allocation or run creation.
+The candidate stack pins Transformers 5.27.0, PEFT 0.22.0, Accelerate 1.16.0,
+bitsandbytes 0.50.2 and Datasets 5.2.0 with PyTorch 2.8.0. Datasets is upgraded
+alongside Transformers to support the new Hugging Face Hub dependency range.
+Native PyTorch operators are selected explicitly: offline loading must not attempt
+to download unpinned Hub kernels. Qwen4 uses eager expert execution because the
+automatic MoE selector needs CUDA device properties absent from PyTorch 2.8.
 
-- [Transformers 5.2.0's architecture registry](https://github.com/huggingface/transformers/blob/v5.2.0/src/transformers/models/auto/configuration_auto.py)
-  includes `qwen3_5` but not Qwen4's `qwen4_moe`. An upgraded, mutually compatible stack must
-  be pinned and qualified; the current dependency pins are deliberately retained.
-- The [Qwen4 model configuration](https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/e45bb9529f2e6c3f4c2c91984926a3e1619f296d/config.json)
-  uses MoE, n-gram embeddings and a 2048-wide text backbone; the
-  [4B test configuration](https://huggingface.co/Qwen/Qwen3.5-4B/blob/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a/config.json)
-  is dense and 2560-wide. Pointer dimensions are already read from the backbone,
-  but LoRA targets, all three loss gradients, memory placement and saved-adapter
-  reload still need Qwen4-specific runtime verification. The BF16 single-device
-  training recipe cannot use quantized-inference memory estimates.
-- Qwen4 [controls thinking with `reasoning_effort`](https://huggingface.co/Qwen/Qwen4-35B-A3B#thinking-control).
-  The existing generation prompts use `enable_thinking=False`; the generation
-  and Clef decision templates must both be checked before enabling Qwen4.
-  Rebuild tokenizer-dependent admission and baselines for the selected model;
-  a successful 4B run does not validate 35B training or quality.
+- [Transformers 5.27](https://github.com/huggingface/transformers/releases/tag/v5.27.0)
+  includes native `qwen4_moe` and Qwen4 offload fixes. The adapter uses the official
+  [fast compatibility tokenizer](https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/e45bb9529f2e6c3f4c2c91984926a3e1619f296d/README-tokenizer.md)
+  under `tokenizer-compat/` for exact character offsets. Annotation admission,
+  dataset identity and training use that same tokenizer. It is not token-identical
+  to the reference Python tokenizer for all control-token inputs. No model-repository
+  Python code is executed. Rebuild tokenizer-dependent datasets and baselines.
+- Native image/video preprocessing configurations are assembled with the compatible
+  Transformers processor. Generation uses the official compatibility chat template;
+  `enable_thinking=False` selects reasoning off. Clef retains its own decision
+  encoding. Video equivalence to the reference processor is not qualified.
+- The original [checkpoint](https://huggingface.co/Qwen/Qwen4-35B-A3B)
+  stores about 113.6 GB of BF16 weights, including the large n-gram table and MTP.
+  Active parameter count is not resident memory. The Qwen4 candidate places the
+  frozen n-gram lookup on CPU and the backbone on a single GPU; it does not stage
+  the whole table to GPU on each forward. The native BF16 structure has about
+  41 GB of n-gram weights and
+  71 GB of remaining parameters, including 64.4 GB of packed experts. An 80 GB
+  class accelerator is the starting point, with additional host memory for loading
+  and conversion; actual training headroom still needs full-checkpoint measurement.
+- Current bitsandbytes replaces linear modules, not Qwen4's packed expert tensors.
+  The Qwen4 loader therefore rejects `--load-in-4bit`. Attention and shared-MLP
+  linear modules receive LoRA; routed experts and routers remain frozen. A 24 GB
+  L4 is not a qualified full-model training target for this recipe.
+- The upgraded stack passed a two-step Qwen3.5-4B T4 NF4/FP32 regression,
+  including original/trained dev/test evaluation, complete-checkpoint recovery from
+  step 1 to 2, and exact saved-adapter predictions and generated text on eight test
+  records after both initial training and recovery. These are synthetic integration checks.
+- A reduced random Qwen4 architecture passed CPU integration and a T4 FP32
+  mixed-device check: the n-gram table remained on CPU, all three objectives had
+  finite nonzero gradients, training resumed from step 1 to 2, and saved-adapter
+  decision/pointer tensors and generated tokens reloaded identically. A synthetic
+  image forward was finite. This checks integration paths, not the official 35B
+  weights, full-size GPU memory fit, BF16 behavior or model quality. The main gate
+  remains closed pending full-checkpoint acceptance.
 
 The local notebook is now `notebooks/mind_4b_local.ipynb`, generated with
 `python3 scripts/build_notebook.py --mind`; it explicitly selects the test model.

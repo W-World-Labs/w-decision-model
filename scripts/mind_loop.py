@@ -18,7 +18,7 @@ from mind_models import MODEL_PROFILES,add_model_arguments,model_base,require_tr
 
 GPU_UUID=os.environ.get('MIND_GPU_UUID','')
 GPU_ROOT=Path('/private/decision-runs/runtime')
-FILES=('train_mind.py','mind_models.py','mind_data.py','mind_myworld.py','mind_graph.py','mind_json.py','mind_paper.py','mind_pointer.py','setup_mind.py','mind_backup.py','backup_private.py','prepare_myworld.py','prepare_mind_myworld.py','prepare_mind_graph_training.py','collect_mind_fineweb.py','mind_arxiv_benchmark.py','mind_loop.py')
+FILES=('train_mind.py','mind_decision.py','clef_schema.py','mind_models.py','mind_data.py','mind_myworld.py','mind_graph.py','mind_json.py','mind_paper.py','mind_pointer.py','setup_mind.py','mind_backup.py','backup_private.py','prepare_myworld.py','prepare_mind_myworld.py','prepare_mind_graph_training.py','collect_mind_fineweb.py','mind_arxiv_benchmark.py','mind_loop.py')
 
 
 def read(path):return json.loads(path.read_text())
@@ -282,6 +282,9 @@ def workstation(args):
     started=time.time();source_deployed=False
     files={name:(Path(__file__).parent/name).read_text() for name in FILES}
     files['third-party-mind.md']=(Path(__file__).parents[1]/'THIRD_PARTY_NOTICES.md').read_text()
+    project=Path(__file__).parents[1]
+    for source,target in (('requirements/training.txt','training-requirements.txt'),('third-party/clef/LICENSE-APACHE-2.0','clef-LICENSE'),('third-party/clef/NOTICE.md','clef-NOTICE.md')):
+        files[target]=(project/source).read_text()
     from mind_graph import load_graph_policy
     policy=load_graph_policy()
     files['paper-framework.json']=(Path(__file__).parents[1]/'benchmarks/mind-paper-framework-v1.json').read_text()

@@ -1,4 +1,4 @@
-"""Explicit authorized 4B Colab runner; executes the maintained Mind trainer.
+"""Explicit authorized Colab runner; executes the maintained Mind trainer.
 
 Run synchronously in a notebook/kernel cell. No fake activity or keep-alive loop.
 Requires setup_mind.py's environment and an authorized CUDA GPU. All artifacts stay
@@ -12,11 +12,12 @@ import subprocess
 import sys
 
 from mind_data import prepare, sha
-from mind_models import MODEL_PROFILES, verify_model_config
+from mind_models import MODEL_PROFILES, require_training_support, tokenizer_directory, verify_model_config
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--model-profile',choices=MODEL_PROFILES,default='test')
     parser.add_argument('--work',type=Path,required=True)
     inputs=parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument('--data',type=Path,help='Existing reviewed, tokenizer-compatible data directory.')
@@ -28,6 +29,7 @@ def main():
     parser.add_argument('--output-name',default='train')
     parser.add_argument('--load-in-4bit',action='store_true',help='Explicit T4 low-memory pilot with native FP32 activations.')
     args=parser.parse_args()
+    require_training_support(args.model_profile)
     assert 1<=args.steps<=120 and 0<args.max_minutes<=60
     assert args.output_name and Path(args.output_name).name==args.output_name and args.output_name not in ('.','..')
     assert not args.resume_checkpoint or args.baseline_run
@@ -42,7 +44,7 @@ def main():
     assert not output.exists(), 'Use a new output-name; never overwrite a training run.'
     base=work/'base';source=work/'base-checksums.json';description=work/'base-source.json'
     from huggingface_hub import HfApi, snapshot_download
-    repo=MODEL_PROFILES['test']['model_id']
+    repo=MODEL_PROFILES[args.model_profile]['model_id']
     if description.exists():
         origin=json.loads(description.read_text());assert origin['repo']==repo
     else:
@@ -50,7 +52,7 @@ def main():
         description.write_text(json.dumps(origin,indent=2)+'\n')
     snapshot_download(repo_id=repo,revision=origin['revision'],local_dir=base,
         allow_patterns=['*.safetensors','*.json','*.jinja','*.txt','LICENSE','README.md'])
-    verify_model_config('test',base)
+    verify_model_config(args.model_profile,base)
     files=[p for p in sorted(base.rglob('*')) if p.is_file() and '.cache' not in p.relative_to(base).parts]
     checks=[dict(path=str(p.relative_to(base)),size=p.stat().st_size,sha256=sha(p)) for p in files]
     if source.exists():assert json.loads(source.read_text())==checks, 'Downloaded source changed.'
@@ -59,10 +61,10 @@ def main():
     if args.synthetic_diagnostic:
         if not data.exists():
             manifest=prepare(data,train=384,evaluation=8)
-            manifest.update(model_profile='test',tokenizer_sha256=sha(base/'tokenizer.json'),evaluation_batch=1)
+            manifest.update(model_profile=args.model_profile,tokenizer_sha256=sha(tokenizer_directory(base)/'tokenizer.json'),evaluation_batch=1)
             (data/'data-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
         assert json.loads((data/'data-manifest.json').read_text())['protocol_id']=='mind-pointer-feasibility-v1'
-    common=[sys.executable,str(Path(__file__).with_name('train_mind.py')),'--model-profile','test',
+    common=[sys.executable,str(Path(__file__).with_name('train_mind.py')),'--model-profile',args.model_profile,
         '--base',str(base),'--source-manifest',str(source),'--source-description',str(description),
         '--data',str(data),'--batch','1','--accumulation','4','--gradient-checkpointing','--checkpoint-steps','10']
     if args.load_in_4bit:common.append('--load-in-4bit')

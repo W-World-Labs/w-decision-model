@@ -1,6 +1,6 @@
 # Authorized 4B Colab execution
 
-Prefer G4/L4 for training, with an explicit T4 fallback when unavailable. Keep Qwen4
+Prefer G4/L4 for the 4B test recipe, with an explicit T4 fallback when unavailable. Keep Qwen4
 as the configured main model, with its compatibility blocker intact. This task
 uses Qwen/Qwen3.5-4B and the existing Clef decision, conditional span pointer and
 generation objectives. Source checks are not GPU or quality acceptance.
@@ -58,7 +58,12 @@ the verified original checkpoint to NF4 at load time. The native Transformers/PE
 adapter loads nonquantized parameters and bitsandbytes computation in FP32.
 The trainer verifies this activation recipe and disables
 FP16 autocast to avoid gated-delta overflow. Gradient checkpointing is required.
-For a native-BF16 GPU omit the flag to use the original BF16 recipe. These are
+For a native-BF16 GPU omit the flag to use the original BF16 recipe.
+The runner accepts `--model-profile` (default `test`); `main` still fails before
+downloading until its full-checkpoint qualification is complete. L4 availability
+does not establish Qwen4 memory fit: packed MoE experts are not covered by this
+bitsandbytes path, so the Qwen4 loader rejects NF4. See the root README for the
+CPU n-gram placement and full-checkpoint memory requirements. These are
 distinct recorded recipes; neither source checks nor allocation establish GPU
 memory fit, finite gradients, model quality or saved-adapter reload.
 

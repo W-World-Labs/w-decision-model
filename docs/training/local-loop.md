@@ -6,8 +6,8 @@ Starting a loop requires a separately authorized host, model, data, budgets and
 runtime. No executor is installed or started by checking out this repository.
 
 The default `--model-profile main` selects `Qwen/Qwen4-35B-A3B` and currently
-stops before SSH or GPU work because the pinned training stack lacks Qwen4
-support. Use `--model-profile test` explicitly for `Qwen/Qwen3.5-4B`.
+stops before SSH or GPU work until full-checkpoint Qwen4 training, recovery and reload are
+qualified on the upgraded native stack. Use `--model-profile test` explicitly for `Qwen/Qwen3.5-4B`.
 `--base`, `--source-manifest` and `--source-description` accept caller-owned local
 checkpoint/provenance paths on the authorized worker. Defaults are the profile's
 `/private/models/Qwen/<model-name>` directory and

@@ -2,12 +2,12 @@
 # Install in a fresh environment; old Unsloth environments/checkpoints are separate.
 torch==2.8.0
 torchvision==0.23.0
-transformers==5.2.0
-peft==0.18.0
-accelerate==1.12.0
-bitsandbytes==0.49.2
-tokenizers==0.22.2
-safetensors==0.7.0
+transformers==5.27.0
+peft==0.22.0
+accelerate==1.16.0
+bitsandbytes==0.50.2
+tokenizers==0.23.3
+safetensors==0.8.0
 jschon==0.11.1
 rfc3986==2.0.0
-datasets==4.5.0
+datasets==5.2.0

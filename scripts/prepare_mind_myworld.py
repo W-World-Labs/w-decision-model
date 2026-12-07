@@ -9,6 +9,7 @@ from copy import deepcopy
 import json
 import os
 from pathlib import Path
+from mind_models import tokenizer_directory
 from transformers import AutoTokenizer
 from mind_myworld import FIELDS, compact, sha, load, generation_prompt, GUIDELINE_VERSION, GUIDELINE_SHA256
 
@@ -53,7 +54,7 @@ def main(args):
     assert manifest['protocol_id']=='mind-myworld-primary-event-v1'
     assert (manifest.get('guideline_version'),manifest.get('guideline_sha256'))==(GUIDELINE_VERSION,GUIDELINE_SHA256), 'Use the matching frozen prompt code for legacy labels, or review a new dataset with the current guideline.'
     args.output.mkdir(parents=True,exist_ok=False)
-    tok=AutoTokenizer.from_pretrained(args.base,local_files_only=True)
+    tok=AutoTokenizer.from_pretrained(tokenizer_directory(args.base),local_files_only=True,trust_remote_code=False)
     counts=Counter();split_counts={};files={}
     with (args.output/'excluded.jsonl').open('x') as exclusions:
         for split in ('train','dev','calibration','test'):
@@ -71,7 +72,7 @@ def main(args):
             path=args.output/(split+'.jsonl');path.write_text(''.join(compact(r)+'\n' for r in admitted));files[split]=sha(path)
     assert split_counts['train']>=64 and all(split_counts[s]>=16 for s in ('dev','calibration','test')), 'insufficient_student_compatible_coverage'
     manifest.update(counts=split_counts,sha256=files,parent_reviewed_manifest_sha256=sha(args.reviewed/'data-manifest.json'),
-        student_admission=dict(counts=dict(counts),base=str(args.base),tokenizer_sha256=sha(Path(args.base)/'tokenizer.json'),
+        student_admission=dict(counts=dict(counts),base=str(args.base),tokenizer_sha256=sha(tokenizer_directory(args.base)/'tokenizer.json'),
                                implementation_sha256=sha(Path(__file__)),excluded_sha256=sha(args.output/'excluded.jsonl')))
     manifest['limitations']+=['Tokenizer/context admission exclusions reported separately; metrics apply to this compatible subset, not all input documents.']
     (args.output/'data-manifest.json').write_text(compact(manifest)+'\n')

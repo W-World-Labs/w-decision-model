@@ -18,7 +18,7 @@ import shutil
 import time
 from types import SimpleNamespace
 
-from mind_models import MODEL_PROFILES,add_model_arguments,model_base,require_training_support,verify_model_config
+from mind_models import MODEL_PROFILES,add_model_arguments,model_base,require_training_support,tokenizer_directory,verify_model_config
 
 
 def parse_args():
@@ -295,7 +295,7 @@ def main(args):
     manifest=json.loads((args.data/'data-manifest.json').read_text())
     if 'model_profile' in manifest:
         assert manifest['model_profile']==args.model_profile,'Dataset model profile changed; rebuild tokenizer-dependent admission.'
-        assert manifest['tokenizer_sha256']==sha(Path(args.base)/'tokenizer.json'),'Dataset tokenizer changed; rebuild admission.'
+        assert manifest['tokenizer_sha256']==sha(tokenizer_directory(args.base)/'tokenizer.json'),'Dataset tokenizer changed; rebuild admission.'
     adapter='mind_data'
     if manifest['protocol_id']=='mind-myworld-primary-event-v1':
         adapter='mind_myworld'

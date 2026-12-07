@@ -15,6 +15,7 @@ import time
 from prepare_myworld import compact, checksum, digest
 from review_myworld import annotation_fields, freeze_dataset
 from mind_myworld import GUIDELINE_VERSION, GUIDELINE_SHA256
+from mind_models import tokenizer_directory
 
 ROOT=Path('/private/decision-data/mind-api-console')
 SPLITS=('train','dev','calibration','test')
@@ -70,8 +71,8 @@ class Worker:
         tokenizer_files={}
         if config['task']['kind'] in ('mind-primary-event','mind-graph'):
             for name in ('tokenizer.json','tokenizer_config.json','chat_template.jinja','config.json','special_tokens_map.json','added_tokens.json','vocab.json','merges.txt'):
-                p=Path(config['base'])/name
-                if p.is_file():tokenizer_files[name]=checksum(p)
+                p=(Path(config['base']) if name=='config.json' else tokenizer_directory(config['base']))/name
+                if p.is_file():tokenizer_files[str(p.relative_to(config['base']))]=checksum(p)
         version,guideline_sha=GUIDELINE_VERSION,GUIDELINE_SHA256
         if config['task']['kind']=='mind-graph':
             from mind_graph import GUIDELINE_VERSION as version,GUIDELINE_SHA256 as guideline_sha
@@ -89,7 +90,7 @@ class Worker:
         self.identity=identity
         if config['task']['kind'] in ('mind-primary-event','mind-graph'):
             from transformers import AutoTokenizer
-            self.tokenizer=AutoTokenizer.from_pretrained(config['base'],local_files_only=True)
+            self.tokenizer=AutoTokenizer.from_pretrained(tokenizer_directory(config['base']),local_files_only=True,trust_remote_code=False)
         return self.status()
 
     def status(self):
@@ -147,7 +148,7 @@ class Worker:
             if reason=='student_unsupported_token_boundary' and identity['config']['task']['kind']=='mind-primary-event':
                 if tokenizer is None:
                     from transformers import AutoTokenizer
-                    tokenizer=self.tokenizer or AutoTokenizer.from_pretrained(identity['config']['base'],local_files_only=True)
+                    tokenizer=self.tokenizer or AutoTokenizer.from_pretrained(tokenizer_directory(identity['config']['base']),local_files_only=True,trust_remote_code=False)
                 fields=annotation_fields(obj,row);text=row['state']['text'];offsets=tokenizer(text,add_special_tokens=False,return_offsets_mapping=True)['offset_mapping']
                 for field,spans in fields['accepted_spans'].items():
                     if not spans:continue

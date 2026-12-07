@@ -10,7 +10,7 @@ from pathlib import Path
 
 import torch
 from safetensors.torch import load_file, save_file
-from transformers import AutoConfig, AutoModelForCausalLM, AutoModelForImageTextToText, AutoProcessor, AutoTokenizer, BitsAndBytesConfig, Trainer, set_seed
+from transformers import AutoConfig, AutoImageProcessor, AutoModelForCausalLM, AutoModelForImageTextToText, AutoProcessor, AutoTokenizer, AutoVideoProcessor, BitsAndBytesConfig, Qwen3VLProcessor, Trainer, set_seed
 from peft import LoraConfig, PeftModel, get_peft_model, get_peft_model_state_dict, prepare_model_for_kbit_training, set_peft_model_state_dict
 from clef_schema import ClefModel, JointSchemaHead, collate_records, encode_record, question_options
 
@@ -74,6 +74,7 @@ class DecisionModel(torch.nn.Module):
         self.head=JointSchemaHead(**head_config).to(device=next(encoder.parameters()).device,dtype=torch.float32)
         self.config=encoder.config
         self.is_clef=True
+        if 'cpu' in getattr(encoder,'hf_device_map',{}).values():self.hf_device_map=encoder.hf_device_map
 
     @property
     def language_model(self):return self.encoder
@@ -102,23 +103,55 @@ class DecisionModel(torch.nn.Module):
             raise ValueError('Saved activation precision differs from the requested precision.')
         common=dict(revision=revision,local_files_only=local_files_only,trust_remote_code=False)
         hf_config=AutoConfig.from_pretrained(base,**common)
+        qwen4=hf_config.model_type=='qwen4_moe'
+        if qwen4 and load_in_4bit:
+            raise ValueError('Qwen4 packed MoE experts are not quantized by this bitsandbytes recipe; use original weights without --load-in-4bit.')
         multimodal=hasattr(hf_config,'vision_config')
         source=str(path) if config else base
-        processor=(AutoProcessor if multimodal else AutoTokenizer).from_pretrained(source,**({} if config else {'revision':revision}),local_files_only=local_files_only,trust_remote_code=False)
+        if qwen4 and not saved.exists():
+            # Qwen's reference tokenizer has no character-offset API. Keep the
+            # official compatibility tokenizer and image preprocessing together;
+            # never execute model-repository Python code.
+            tokenizer=AutoTokenizer.from_pretrained(base,subfolder='tokenizer-compat',**common)
+            processor=Qwen3VLProcessor(tokenizer=tokenizer,chat_template=tokenizer.chat_template,
+                image_processor=AutoImageProcessor.from_pretrained(base,**common),
+                video_processor=AutoVideoProcessor.from_pretrained(base,**common))
+        else:
+            processor=(AutoProcessor if multimodal else AutoTokenizer).from_pretrained(source,**({} if config else {'revision':revision}),local_files_only=local_files_only,trust_remote_code=False)
         tok=getattr(processor,'tokenizer',processor)
         if tok.pad_token_id is None:tok.pad_token=tok.eos_token
-        options=dict(config=hf_config,dtype=dtype,attn_implementation=attn_implementation,**common)
+        # Native torch operators keep offline runs independent of Hub kernel downloads.
+        options=dict(config=hf_config,dtype=dtype,attn_implementation=attn_implementation,use_kernels=False,**common)
+        # The automatic MoE selector queries CUDA properties absent in torch 2.8.
+        if qwen4:options['experts_implementation']='eager'
+        auto_model=AutoModelForImageTextToText if multimodal else AutoModelForCausalLM
+        cpu_ngram=qwen4 and torch.cuda.is_available()
         if load_in_4bit:
             options['quantization_config']=BitsAndBytesConfig(load_in_4bit=True,bnb_4bit_quant_type='nf4',bnb_4bit_use_double_quant=True,bnb_4bit_compute_dtype=dtype)
             options['device_map']={'':torch.cuda.current_device()}
-        encoder=(AutoModelForImageTextToText if multimodal else AutoModelForCausalLM).from_pretrained(base,**options)
-        if not load_in_4bit:encoder.to('cuda' if torch.cuda.is_available() else 'cpu')
+        elif cpu_ngram:
+            # Qwen4 performs this frozen lookup on its weight's device. Map tensors
+            # directly so Accelerate never stages the entire n-gram table on GPU.
+            with torch.device('meta'):
+                skeleton=auto_model.from_config(hf_config,dtype=dtype,attn_implementation=attn_implementation,experts_implementation='eager')
+            options['device_map']={name:('cpu' if name.endswith('.ngram_embedding.weight') else torch.cuda.current_device())
+                for name,_ in list(skeleton.named_parameters())+list(skeleton.named_buffers())}
+            if 'cpu' not in options['device_map'].values():raise ValueError('Qwen4 n-gram placement target is missing.')
+            del skeleton
+        encoder=auto_model.from_pretrained(base,**options)
+        if not load_in_4bit and not cpu_ngram:encoder.to('cuda' if torch.cuda.is_available() else 'cpu')
         encoder.config.use_cache=False
         config=config or dict(format=FORMAT,max_len=max_seq_length,base_model=base,revision=revision or getattr(hf_config,'_commit_hash',None),
             load_in_4bit=load_in_4bit,activation_dtype=str(dtype).removeprefix('torch.'),temperature=[1.,1.,1.])
         hidden=getattr(hf_config,'text_config',hf_config).hidden_size
         head_config=json.loads((path/'joint_head_config.json').read_text()) if saved.exists() else dict(hidden_size=hidden,width=512,routing_layers=2,layers=4,heads=8,feedforward=2048)
-        if config and saved.exists():encoder=PeftModel.from_pretrained(encoder,str(path),is_trainable=True)
+        if config and saved.exists():
+            # PEFT's automatic inference redispatch would undo the training map.
+            placement=encoder.__dict__.pop('hf_device_map',None) if cpu_ngram else None
+            backbone=encoder
+            try:encoder=PeftModel.from_pretrained(backbone,str(path),is_trainable=True)
+            finally:
+                if placement is not None:backbone.hf_device_map=placement
         model=cls(encoder,processor,config,head_config)
         if saved.exists():model.head.load_state_dict(load_file(str(path/'joint_head.safetensors')),strict=True)
         if use_gradient_checkpointing:encoder.gradient_checkpointing_enable(gradient_checkpointing_kwargs={'use_reentrant':False})
@@ -270,7 +303,8 @@ class DecisionTrainer(Trainer):
         self.model_accepts_loss_kwargs=False
 
     def _move_model_to_device(self,model,device):
-        if not model.decision_config['load_in_4bit']:super()._move_model_to_device(model,device)
+        if not model.decision_config['load_in_4bit'] and not hasattr(model,'hf_device_map'):
+            super()._move_model_to_device(model,device)
 
     def compute_loss(self,model,inputs,return_outputs=False,num_items_in_batch=None):
         with no_cudnn_attention():outputs=model(**inputs)

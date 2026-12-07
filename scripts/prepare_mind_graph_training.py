@@ -7,7 +7,7 @@ from mind_data import sha,compact,load
 from mind_graph import GUIDELINE_VERSION,GUIDELINE_SHA256,load_graph_policy,PROTOCOL_ID,DECODING_POLICY,admit_annotation,decode_generation,graph_sets
 from mind_json import CONTEXT_POLICY,unique_object,reject_constant
 from prepare_myworld import digest,compact as record_compact
-from mind_models import add_model_arguments,model_base,require_training_support,verify_model_config
+from mind_models import add_model_arguments,model_base,require_training_support,tokenizer_directory,verify_model_config
 
 
 def main(args):
@@ -16,7 +16,7 @@ def main(args):
     model_config=verify_model_config(args.model_profile,args.base)
     from transformers import AutoTokenizer
     from mind_paper import MODULES,FRAMEWORK_SHA256
-    tok=AutoTokenizer.from_pretrained(args.base,local_files_only=True);policy=load_graph_policy();limits=policy['data']
+    tok=AutoTokenizer.from_pretrained(tokenizer_directory(args.base),local_files_only=True,trust_remote_code=False);policy=load_graph_policy();limits=policy['data']
     output=args.output;output.mkdir(parents=True,exist_ok=False)
     previous_groups=set();previous_hashes=set();previous=[]
     for root in args.previous_data:
@@ -92,7 +92,7 @@ def main(args):
     m=dict(protocol_id=PROTOCOL_ID,decoding_policy=DECODING_POLICY,context_policy=CONTEXT_POLICY,privacy='private',label_tier='mixed_reference_and_silver',counts={k:len(v) for k,v in buckets.items()},sha256=hashes,guideline_version=GUIDELINE_VERSION,guideline_sha256=GUIDELINE_SHA256,
         fields=['head','tail','evidence'],max_seq_length=6144,generation_max_new_tokens=3072,evaluation_batch=1,group_overlap_count=0,sources=sources,cohorts=cohorts,coverage=coverage,previous_release_excluded=previous,
         exclusion_sha256=sha(output/'exclusions.jsonl'),framework_sha256=FRAMEWORK_SHA256,workflow_policy=policy,
-        tokenizer_base=args.base,tokenizer_sha256=sha(Path(args.base)/'tokenizer.json'),model_profile=args.model_profile,model_config=model_config,
+        tokenizer_base=args.base,tokenizer_sha256=sha(tokenizer_directory(args.base)/'tokenizer.json'),model_profile=args.model_profile,model_config=model_config,
         training_balance=dict(web=n,paper=n,scientific_reference=len(human),arxiv_module_silver=len(chosen),paper_silver_groups=len({r['group_id'] for r in chosen})),
         auxiliary_unavailable_fields={split:dict(Counter(field for row in rows for field in row.get('auxiliary_unavailable_fields',[]))) for split,rows in buckets.items()},
         module_counts={split:dict(Counter(row.get('task_scope','') for row in rows)) for split,rows in buckets.items()},
