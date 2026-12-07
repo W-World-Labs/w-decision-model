@@ -1,0 +1,32 @@
+{
+  "protocol_id": "mind-knowledge-graph-v2",
+  "version": 2,
+  "supersedes": "mind-knowledge-graph-v1; original artifacts and scores remain immutable",
+  "objective": "Source-grounded scientific entities, typed relations and coreference for a knowledge-graph extraction feasibility experiment",
+  "model_input": "Frozen source text only, a fixed taxonomy and one fabricated format example. No reference mentions, relationships or entity candidates.",
+  "output": {
+    "entities": "Objects with exactly id:string, type:enum, quote:string. Quote is an exact contiguous source excerpt with one inserted <m>...</m> pair marking the mention. Removing tags must yield exactly one source occurrence. Context may contain other copies of the mention; the markers select the intended copy.",
+    "relations": "Objects with head:string, type:enum, tail:string. References use local entity ids rather than array indices. Direction retained except COMPARE/CONJUNCTION.",
+    "coreference": "Lists of at least two string entity ids. Unknown references and duplicate/overlapping clusters reported.",
+    "json": "Strict JSON, no duplicate object keys, nonfinite values, markdown fences, commentary or automatic syntax repair.",
+    "executor": "Resolves quotes and markers to original Unicode code point spans. No fuzzy matching, case folding, invented offsets or numeric-index coercion."
+  },
+  "scoring": {
+    "primary": ["entity exact span+type micro P/R/F1", "relation exact typed endpoints+label micro P/R/F1", "coreference pairwise micro P/R/F1"],
+    "partial_results": "Validate each object independently. Invalid objects count as false positives; missing reference objects count as false negatives; valid siblings retain credit. Duplicate predictions count extra false positives.",
+    "separate_diagnostics": ["JSON validity", "complete schema validity", "whole-graph exact match", "validation reason counts", "entity span-only F1", "relation F1 without entity type", "output truncation", "latency/throughput/memory"],
+    "malformed_json": "No extractable facts; all reference objects count missing. Report invalid JSON explicitly, without attempting unknown prediction counts.",
+    "auxiliary": "One primary relation decision and head/tail/evidence pointers. Separate from full graph extraction and selection."
+  },
+  "freeze": {
+    "source": "Official SciERC raw BRAT archive SHA25615863ae2bfecd68bd9da412048bbbe52886259644bb6afcb46129b86dca12750",
+    "counts": {"train": 8, "dev": 2, "calibration": 2, "test": 4},
+    "prior_release": "Exclude all16 prior train/dev/calibration/test document groups and exact content hashes; never reuse old evaluation documents as fresh evaluation.",
+    "partitions": "Preserve original document-ID hash bucket assignments; take next hash-ranked eligible documents. Freeze code, prompt, references, exclusions and file hashes before fresh baseline evaluation.",
+    "token_admission": "No truncation of source or reference.6144 context/3072 generation tokens, same before and after training.",
+    "calibration": "Unused in training, prompt development and threshold fitting.",
+    "development": "Legacy development output and fabricated examples may inform protocol debugging; fresh test results may not select prompts, recipes or reruns."
+  },
+  "run": "One recipe, one optimizer step over8training microbatches on the authorized GPU with original BF16Qwen3.5-4B. Bounded runtime, original baselines first, same inference settings, reload consistency and verified metadata backups. No quality promotion or weight upload for a one-step experiment.",
+  "limitations": ["Tiny internal SciERC subset, not official split/leaderboard", "Original V1 zero scores are not comparable numerically with V2 partial-component metrics", "Public benchmark pretraining overlap unknown", "Does not establish business-news attributes/event graphs/cross-document linking or production quality", "Raw data, weights and prediction records private; software/data permissions remain separate"]
+}

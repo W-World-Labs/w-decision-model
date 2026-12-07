@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="control-token" content="{{ csrf }}" />
+    <title>Mind · 训练闭环</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='console.css') }}"
+    />
+    <script src="{{ url_for('static', filename='console.js') }}" defer></script>
+  </head>
+  <body>
+    <header>
+      <div>
+        <span class="eyebrow">W WORLD LABS / LEARNING SYSTEMS</span>
+        <h1>
+          <span class="brand-mark" aria-hidden="true">M</span> Mind
+          <span class="title-sub">垂域数据闭环</span>
+        </h1>
+        <p>知识图谱关键结构抽取、闭环标注与可追溯的模型验证。</p>
+      </div>
+      <div class="connection">
+        <span id="connection" role="status">正在连接</span
+        ><small id="updated"></small>
+      </div>
+    </header>
+    <main>
+      <div id="notice" role="status" aria-live="polite"></div>
+      <nav class="workbench-nav" aria-label="工作台">
+        <a href="#loop-panel">训练闭环</a><a href="#jobs-panel">标注与审校</a
+        ><a href="#experiment-panel">模型表现</a
+        ><span id="overall-state">读取当前状态</span>
+      </nav>
+      <p id="corpus-summary" class="hint" role="status"></p>
+      <div id="source-collection" class="training-runtime" hidden>
+        <label for="source-progress" id="source-progress-label">原文候选采集</label>
+        <progress id="source-progress" max="5000"></progress>
+        <p id="source-summary" class="hint" role="status"></p>
+      </div>
+      <section
+        class="panel loop-panel"
+        id="loop-panel"
+        aria-labelledby="loop-title"
+      >
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">LEARNING LOOP / 训练闭环</span>
+            <h2 id="loop-title">从一批数据，到下一次提升</h2>
+          </div>
+          <span id="loop-status" class="badge">正在读取</span>
+        </div>
+        <p class="hint" id="loop-description"></p>
+        <div class="cycle-readout">
+          <div>
+            <small>本轮送审</small><strong id="loop-reviewed">—</strong>
+          </div>
+          <div>
+            <small>可用银标</small><strong id="loop-accepted">—</strong>
+          </div>
+          <div><small>下一步</small><strong id="loop-next">—</strong></div>
+          <div><small>数据安全</small><strong id="loop-backup">—</strong></div>
+        </div>
+        <div class="training-runtime" id="training-runtime" hidden>
+          <div class="section-heading">
+            <strong id="training-phase" role="status"></strong
+            ><span id="training-freshness" class="hint"></span>
+          </div>
+          <label id="training-progress-label" for="training-progress"
+            >等待进度</label
+          ><progress id="training-progress" max="1"></progress>
+          <p id="training-telemetry" class="hint"></p>
+          <div id="training-rounds" class="detail-counts"></div>
+          <div class="actions">
+            <button type="button" data-loop-action="pause">
+              阶段结束后暂停</button
+            ><button type="button" data-loop-action="resume">继续闭环</button
+            ><button type="button" data-loop-action="cancel">
+              停止训练闭环
+            </button>
+          </div>
+        </div>
+        <ol
+          id="training-loop"
+          class="training-loop"
+          aria-label="训练闭环阶段"
+        ></ol>
+        <div class="loop-return">
+          <span aria-hidden="true">↶</span>
+          <div>
+            <strong>错误分析 → 新一轮候选</strong>
+            <p>
+              训练与开发集驱动改进；测试集只做一次封版验收。新一轮保留未接触的评测数据。
+            </p>
+          </div>
+          <span class="badge" id="loop-engine">自迭代调度待接入</span>
+        </div>
+        <div class="loop-bottom">
+          <div class="gate-status">
+            <span class="eyebrow">QUALITY GATE / 质量门槛</span>
+            <h3 id="gate-title">等待本轮训练与独立评测</h3>
+            <p id="gate-description" class="hint"></p>
+          </div>
+          <div class="iteration-note">
+            <span class="eyebrow">GUARDED ITERATION</span>
+            <p>
+              每轮冻结数据与代码；结果达标才晋级。费用、时间或质量触发停止条件时保留结果，回退到已验证版本。
+            </p>
+            <small
+              ><span id="training-policy"
+                >本地任务的数据、权重与评测记录均留在本地，不经过网盘。</span
+              ></small
+            >
+          </div>
+        </div>
+      </section>
+      <section
+        class="panel experiment-panel"
+        id="experiment-panel"
+        aria-labelledby="experiment-title"
+      >
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">PREVIOUS EXPERIMENT / 上一轮参考</span>
+            <h2 id="experiment-title">模型是否真的进步？</h2>
+          </div>
+          <span id="observed-state" class="badge">读取既有实验</span>
+        </div>
+        <p class="hint">
+          以下成绩来自上一轮独立的 100 条训练银标、40
+          条测试数据，与当前工程检查分开展示；均不作为原数据采集清洗能力成绩。
+        </p>
+        <div id="experiment-results" class="experiment-results"></div>
+        <p class="hint" id="observed-metrics"></p>
+      </section>
+      <section class="panel" id="jobs-panel" aria-labelledby="jobs-title">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">ANNOTATION BAY / 数据审校</span>
+            <h2 id="jobs-title">标注批次与质量检视</h2>
+          </div>
+          <label class="history-toggle"
+            ><input id="show-history" type="checkbox" />显示已结束历史</label
+          >
+        </div>
+        <p class="hint">
+          进度、API
+          表现与拒收原因实时更新。冻结、本地快照和校验完成后，批次进入“已完成”；本地任务不上传网盘。
+        </p>
+        <div id="jobs">
+          <p id="empty">尚无标注任务。后台准备完成后会在这里显示。</p>
+        </div>
+        <noscript
+          ><p>实时状态需要 JavaScript。</p>
+          {% for job in state.jobs %}
+          <article>
+            <h3>{{ job.name }}</h3>
+            <p>{{ job.status }} · {{ job.message }}</p>
+          </article>
+          {% endfor %}</noscript
+        >
+      </section>
+    </main>
+    <template id="job-template"
+      ><article class="job">
+        <div class="section-heading">
+          <h3 data-field="name"></h3>
+          <span class="badge" data-field="status"></span>
+        </div>
+        <p data-field="message" class="hint" role="status"></p>
+        <ol
+          class="workflow"
+          data-field="workflow"
+          aria-label="批次交付流程"
+        ></ol>
+        <label data-field="progress-label"></label
+        ><progress max="1" value="0"></progress>
+        <div class="splits" data-field="splits"></div>
+        <dl class="metrics">
+          <div>
+            <dt>已送审 / 已通过</dt>
+            <dd data-field="yield"></dd>
+          </div>
+          <div>
+            <dt>估计费用</dt>
+            <dd data-field="cost"></dd>
+          </div>
+          <div>
+            <dt>请求延迟 · P50 / P95</dt>
+            <dd data-field="latency"></dd>
+          </div>
+          <div>
+            <dt>端到端输出 TPS</dt>
+            <dd data-field="tps"></dd>
+          </div>
+          <div>
+            <dt>API 响应成功率</dt>
+            <dd data-field="success"></dd>
+          </div>
+          <div>
+            <dt>TTFT · P50 / P95</dt>
+            <dd data-field="ttft"></dd>
+          </div>
+          <div>
+            <dt>流式输出 TPS（估计）</dt>
+            <dd data-field="stream-tps"></dd>
+          </div>
+          <div>
+            <dt>近 60 秒请求速率</dt>
+            <dd data-field="rps"></dd>
+          </div>
+        </dl>
+        <details class="request-details">
+          <summary>请求与缓存详情</summary>
+          <dl class="detail-counts">
+            <dt>API 调用</dt>
+            <dd data-field="calls"></dd>
+            <dt>输入 / 输出 tokens</dt>
+            <dd data-field="tokens"></dd>
+            <dt>结果缓存命中</dt>
+            <dd data-field="cache"></dd>
+            <dt>供应商缓存 tokens</dt>
+            <dd data-field="provider-cache"></dd>
+            <dt>费用预留（含在途）</dt>
+            <dd data-field="reserved"></dd>
+            <dt>活动并发 / 峰值 · 在途</dt>
+            <dd data-field="concurrency"></dd>
+            <dt>响应模式</dt>
+            <dd data-field="mode"></dd>
+          </dl>
+          <p data-field="metrics-note" class="hint"></p>
+        </details>
+        <section class="quality-panel" aria-label="质量与原因分析">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">QUALITY INSPECTOR</span>
+              <h4>为什么被拒收？</h4>
+            </div>
+            <button type="button" data-quality-refresh>刷新详细分析</button>
+          </div>
+          <p data-field="service-health" class="service-health"></p>
+          <div data-field="reason-bars" class="reason-bars"></div>
+          <div data-field="quality-detail" class="quality-detail"></div>
+          <details>
+            <summary>原始计数与统计口径</summary>
+            <pre data-field="reasons"></pre>
+            <p class="hint">
+              API
+              故障按请求计；通过与拒收按原文记录计。模型标注与同模型独立上下文复核均为银标，分歧需要进一步核验。
+            </p>
+          </details>
+        </section>
+        <details class="delivery">
+          <summary>交付与校验回执</summary>
+          <p data-field="export" class="hint"></p>
+          <p data-field="backup" class="path"></p>
+        </details>
+        <div class="actions">
+          <button type="button" data-action="pause">暂停</button
+          ><button type="button" data-action="resume">继续</button
+          ><button type="button" data-action="cancel">停止本批次</button>
+        </div>
+      </article></template
+    >
+    <footer>
+      <span class="brand-word">MIND / W WORLD LABS</span
+      ><span>私有训练工作台 · 自动标注为银标 · 关闭页面不会停止后台任务</span>
+    </footer>
+  </body>
+</html>

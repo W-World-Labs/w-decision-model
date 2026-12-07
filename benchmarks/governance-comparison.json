@@ -1,0 +1,262 @@
+{
+  "protocol_id": "myworld-wdecision-extraction",
+  "protocol_version": 1,
+  "status": "producer and consumer requirements; observation import exists, full extraction gold conversion and scorer pending",
+  "owner": "w-decision-model",
+  "producer": "my-world",
+  "scope": "Offline delivery of MyWorld observations, annotation responsibilities and our own extraction evaluation; no runtime HTTP API change.",
+  "technology_and_evaluation": {
+    "third_party_technology": "May be considered under its actual terms; retain model, teacher and data lineage.",
+    "normal_evaluation": "Defined from our MyWorld extraction outputs, independently reviewed labels and business error costs.",
+    "excluded_as_acceptance": [
+      "DecisionPivot task catalogue and items",
+      "external leaderboard scores and weights",
+      "external default thresholds",
+      "historical Decision Index targets",
+      "procedural governance diagnostic scores"
+    ]
+  },
+  "responsibilities": {
+    "my_world": "Preserve frozen source/candidate snapshots, ordered model calls, repairs, validation, completion and coordinator ACK; deliver immutable private files and provenance, including failures and known missing coverage. No gold, offsets or train/test split required from the capture worker.",
+    "w_decision": "Validate delivery, normalize IDs, locate evidence, review source uses, annotate/adjudicate semantics, maintain split registry, decide training/evaluation eligibility, freeze and score our benchmark.",
+    "changes": "W Decision owns this single contract; both sides review incompatible changes before exchanging a new major version. No change to a running capture configuration is authorized by this document."
+  },
+  "delivery": {
+    "raw_formats": [
+      "directory of frozen myworld_tracking_attempt v1 JSON files",
+      "JSONL of raw v1 attempt or historical observation records"
+    ],
+    "encoding": "UTF-8 JSON; finite numbers only; no rewriting original input text",
+    "manifest_required": {
+      "protocol_id": "myworld-wdecision-extraction",
+      "protocol_version": 1,
+      "release_id": "Unique immutable batch ID; replacements use a new ID and supersedes_release_id.",
+      "source_namespace": "Stable identifier for the originating MyWorld database/ID space; shared by workers using that database, changed for an unrelated database.",
+      "created_at": "UTC RFC3339 string.",
+      "producer_revision": "Exact exporter/capture source revisions; preserve per-record app/model/prompt versions too. Unknown historical values are null with a limitation.",
+      "files": "List of objects with relative path, format (json/jsonl/archive), sha256, bytes and record_count. For archives, also inventory extracted raw record files. Reject unsafe paths; count records, not model calls.",
+      "capture_scope": "Object with start/end UTC or null, included producer instances, known omissions and count_basis. Unknown dropped-record counts remain null, never zero by assumption.",
+      "source_uses": "Known provenance and permitted uses by source or a referenced private index; unresolved uses explicitly unknown. Collection acceptance is separate from training/publication permission.",
+      "limitations": "List including unavailable raw body, upstream attempts, token usage, historical candidate context or capture-disabled workers where applicable."
+    },
+    "existing_archives": "Keep existing archives unchanged; an offline accompanying manifest may map their existing file hashes/versions into this contract and explicitly record missing metadata. Do not fabricate a new observation or historical prompt.",
+    "freezing": "Copy completed files into an immutable batch. Retain pending records as pending; a later ACK is a superseding record version, not an in-place edit of an accepted batch. Import one declared revision per observation ID.",
+    "privacy": "Private source archive; no product-account tables, credentials, reviewer identities or raw business contents in git/logs. MyWorld's dedicated Colab capture opt-out stays in force."
+  },
+  "raw_records": {
+    "schema_version": 1,
+    "attempt": {
+      "record_type": "myworld_tracking_attempt",
+      "required": [
+        "schema_version",
+        "record_type",
+        "capture_id",
+        "captured_at_unix_ms",
+        "job_id",
+        "source_id",
+        "source_revision",
+        "generation",
+        "prompt_version",
+        "app_release",
+        "training_label",
+        "model",
+        "source",
+        "candidates",
+        "calls",
+        "validation",
+        "completion",
+        "result_status",
+        "coordinator"
+      ],
+      "identity": "Within source_namespace, capture_id is the original record key (current format job_id:generation:timestamp); prepared observation_id is attempt:<capture_id>. Retain job_id+generation as the task-attempt reference. Different capture IDs for the same job/generation require reconciliation, not automatic collapse or a claim of independent tasks.",
+      "training_label": "unreviewed",
+      "candidates": "Array, possibly empty, preserving the actual candidate snapshot/order. Each candidate has id, kind, entity_type, title, summary; preserve evidence and unknown extra fields.",
+      "call_required": [
+        "part",
+        "prompt",
+        "raw_output",
+        "usage",
+        "started_at_unix_ms",
+        "elapsed_ms",
+        "error_code",
+        "model"
+      ],
+      "calls": "Ordered array, possibly empty. raw_output, usage, error_code and call model may be null. raw_output is parsed model JSON, not HTTP bytes. Preserve repairs and failed calls.",
+      "validation": "Object with passed:boolean and reason:string|null; structural/application validation is not semantic gold.",
+      "completion": "Preserve outcome and validated_proposal when available; missing proposal is not an empty gold answer.",
+      "known_coordinator_statuses": [
+        "pending",
+        "committed",
+        "retry_or_failed",
+        "candidate_context_changed",
+        "source_changed",
+        "stale"
+      ],
+      "coordinator": "Preserve status and nullable acknowledged_at_unix_ms. Unknown statuses remain stored and quarantined; never infer committed from local proposal validity.",
+      "result_status": "uncertain before ACK; success for committed, failed for other acknowledged outcomes. Preserve raw value and diagnose disagreement.",
+      "silver_condition": "coordinator.status == committed AND validation.passed == true; still training_eligible=false pending semantic and source-use review. All other known states are unresolved.",
+      "source_required_extra": [
+        "language"
+      ]
+    },
+    "historical": {
+      "record_type": "myworld_historical_observation",
+      "required": [
+        "schema_version",
+        "record_type",
+        "source_id",
+        "source_revision",
+        "source",
+        "observed_at",
+        "candidates",
+        "job",
+        "accepted",
+        "reviews",
+        "capture_completeness",
+        "calls",
+        "source_release"
+      ],
+      "capture_completeness": "accepted_state_only",
+      "calls": [],
+      "candidates": "Array or null; null means historical context unavailable, not no candidates.",
+      "identity": "Existing converter: historical:<source_id>:<first 24 hex characters of canonical raw-record SHA256>, scoped by source_namespace.",
+      "limitation": "Accepted-state snapshot only; cannot reconstruct original request/failed calls or serve as an attempt-success-rate denominator. Per-item reviews do not certify the entire record."
+    },
+    "source": {
+      "required": [
+        "url",
+        "title",
+        "domain",
+        "reported_at",
+        "source_class",
+        "analysis",
+        "excerpt"
+      ],
+      "raw_evidence": [
+        "source.title",
+        "source.excerpt"
+      ],
+      "extent": "Frozen model-visible source excerpt, currently processed and limited to 4000 Unicode code points; not a full-webpage archive.",
+      "analysis": "Upstream model-derived content, preserved for lineage; never raw-source gold.",
+      "reported_at": "Source reporting/publication context, not event occurrence time.",
+      "language": "Current attempt sources include language; historical sources may omit it. Preserve omission and mark unknown in derived metadata, never infer or rewrite the source to satisfy ingestion."
+    },
+    "compatibility": "Preserve unknown additive fields. Unknown record type/schema version, conflicting duplicate ID or invalid required field is quarantined, with original bytes retained. Same ID and identical canonical content is deduplicated, not counted as new data.",
+    "canonical_hash": "SHA256 over UTF-8 json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False); file SHA256 is separately over exact bytes. The current converter handles one source namespace per preparation run."
+  },
+  "task_scope": {
+    "entity_extraction": "Mention/name, canonical_name, entity_type and evidence-supported attributes; annotate all in-scope mentions, preserve raw/normalized distinction.",
+    "entity_identity": "Given frozen candidates, matched/new/ambiguous/conflict plus match_id and supporting/conflicting evidence. Candidate absence and evidence insufficiency are separate.",
+    "primary_event": "One primary event per current source task: supported facts, identity, change_kind (new/update/correction/retraction/disputed/duplicate), title and summary. Do not claim exhaustive multi-event extraction; assess summary factual units rather than exact prose.",
+    "event_time": "temporal.kind point/interval, modality actual/planned, start/end value and quote; retain raw expression, supported normalization and precision. No invented timestamp or timezone.",
+    "event_relation": "related_events: development/background/contradiction/part_of, event_id, target_source_id, source_quote, target_quote and assessment. development requires anchor/prior_state/current_change; relation correctness needs both sides' semantic support.",
+    "reference_shapes": "MyWorld revision 374cf05: my-world-core/src/tracking.rs, tracking_time.rs, tracking_event_links.rs. Observations retain their actual historical schema; capture shapes are not automatic gold labels. Per-task annotation schema/guideline versions must be frozen before gold release.",
+    "observed_coverage": "Current production entity decisions cover upstream source.analysis.actors and at most 12 entities; they are partial proposals, not exhaustive mention gold. Source-only extraction requires independent annotation of all in-scope entities in its frozen input. Unlabeled missing actors are not negatives."
+  },
+  "annotation": {
+    "format": "Consumer-owned JSONL sidecar; never modify raw producer records.",
+    "required": [
+      "annotation_id",
+      "observation_id",
+      "observation_sha256",
+      "task_id",
+      "task_schema_version",
+      "guideline_version",
+      "review_status",
+      "annotation_coverage",
+      "target",
+      "evidence",
+      "review_version"
+    ],
+    "observation_reference": "observation_id uses the existing converter IDs; observation_sha256 is the full canonical raw-record hash, within the manifest source_namespace.",
+    "annotation_coverage": "Object naming input scope, covered fields/objects and whether coverage is exhaustive. Unannotated fields are excluded from label-based scoring, with coverage reported, not converted to negatives.",
+    "review_status": [
+      "unreviewed",
+      "proposed",
+      "reviewed",
+      "adjudicated"
+    ],
+    "target": "Task-specific object; represent found, not-mentioned, insufficient/ambiguous, conflicting and not-applicable states explicitly. Model failure/missing output is not not-mentioned. Retain raw values alongside supported normalization.",
+    "evidence": "Array of objects with text_pointer (JSON Pointer into the raw record), start, end, quote, role (source or candidate), and available source_id/source_revision; offsets are Unicode code points, half-open [start,end). Require text[start:end]==quote, then review semantic support independently.",
+    "repeated_quotes": "Locate all exact occurrences; annotator selects supporting occurrences. Multiple disjoint spans may support one fact. Never search a live changed page for an old quote.",
+    "gold": "Independently label and review frozen visible inputs; double independent annotation and adjudication for final evaluation and critical fields. Retain disagreements and accepted-answer sets fixed before test scoring.",
+    "eligibility": "All current prepared observations start training_eligible=false. Review completion, permitted source use and split isolation are distinct admission requirements; a producer ACK or model confidence is insufficient.",
+    "implementation_state": "prepare_myworld.py currently prepares entity-identity review items and observation indexes only; this full annotation sidecar and other extraction task converters remain to be implemented."
+  },
+  "input_tracks": {
+    "source_only": "Only the source_only_fields allowlist is eligible. Exclude source.analysis, candidates, accepted results, model outputs, validation feedback and gold. Primary extraction quality is measured here; metadata never substitutes for source evidence.",
+    "candidate_assisted": "Same frozen source plus explicitly declared candidate/upstream-analysis snapshots for identity/event linking; every compared model gets identical information. Record included fields/hashes and report separately from source-only extraction.",
+    "temporal_integrity": "Use only context available at the task cutoff. Do not rebuild historical candidates from current or future accepted state. Report candidate recall separately; absent historical snapshot cannot support a candidate-matching score.",
+    "source_only_fields": [
+      "source.title",
+      "source.excerpt",
+      "source.url",
+      "source.domain",
+      "source.language when present",
+      "source.reported_at",
+      "source.source_class"
+    ]
+  },
+  "splits": {
+    "current_policy": "myworld-connected-v2; use the latest prepared-live/split-registry.json from the pinned 2026-10-22 live archive, then each subsequent registry.",
+    "grouping": "Source IDs/versions, URL/reposts/near-duplicates, linked dossiers and candidate evidence stay in connected groups. Cross-partition incremental connections quarantine the entire historical group.",
+    "roles": "train for learning; dev for prompts/models; calibration for probability/acceptance policies when used; frozen test for final reporting only.",
+    "known_gap": "Existing entity observations form giant connected groups; no independent entity gold test set exists. Do not randomize rows or silently loosen registry rules to manufacture one.",
+    "future_resolution": "Collect independent groups or define a separately versioned as-of-time benchmark with audited candidate availability. Document changed generalization scope and contamination checks before use, preserving prior releases."
+  },
+  "receipt": {
+    "required": [
+      "release_id",
+      "manifest_sha256",
+      "protocol_id",
+      "protocol_version",
+      "status",
+      "counts",
+      "issues"
+    ],
+    "statuses": {
+      "accepted_for_review": "Batch integrity passes and at least one row is structurally usable; declared historical gaps are permitted. Does not mean training/evaluation ready.",
+      "quarantined": "Retain observations with conflicting IDs, unmapped versions, invalid evidence/state consistency or split collisions; report IDs and fixed reason codes. An entirely unusable batch is quarantined.",
+      "rejected_batch": "Bad file hash, missing listed file, unsafe path, malformed serialization or unresolvable namespace; require a new corrected release."
+    },
+    "counts": "Report raw_rows, distinct_record_versions (observation_id + canonical hash), distinct_observation_ids, exact_duplicates, accepted_rows and quarantined_rows. raw_rows = distinct_record_versions + exact_duplicates; distinct_record_versions = accepted_rows + quarantined_rows. Conflicting versions of one ID are all quarantined until an explicit replacement is resolved, never counted as independent training observations. Historical and attempt row counts are separate.",
+    "immutability": "A corrected or late-ACK record requires a new release with supersedes_release_id and observation-level replacement mapping. Never import both conflicting revisions as two independent training examples."
+  },
+  "evaluation": {
+    "baseline": "Original backbone prompted to perform the same complete extraction task before training. Compare candidate extractors with matching input tracks and declared budgets; an untrained head is not a baseline.",
+    "primary_metrics": [
+      "per-field/object precision, recall, F1 and TP/FP/FN with one-to-one matching",
+      "raw-span and normalized-value matching reported separately",
+      "complete required-record correctness and positive/no-answer breakdown",
+      "entity false merges and candidate recall",
+      "time value/role/modality correctness",
+      "event relation correctness including both evidence sides",
+      "verbatim evidence validity versus semantic support",
+      "unsupported factual output count/rate and explicit fact-unit denominator"
+    ],
+    "matching": "Freeze aliases, allowed normalization, set/order semantics and tolerances in task schemas before evaluation. Duplicate output only matches once; wrong values produce FP and FN. Never exact-match arbitrary generated IDs or summary wording.",
+    "failure_accounting": "Malformed JSON/schema, missing records, timeouts, unsupported lengths and exhausted budgets remain failures in overall coverage/quality reporting; never silently discard. A zero denominator is not evaluable, not perfect quality.",
+    "system_metrics": [
+      "end-to-end records/s",
+      "p50/p95 latency",
+      "peak device memory",
+      "cost per 1000 complete records"
+    ],
+    "system_scope": "Include parsing/chunking, candidate retrieval if used, inference, repairs, merging, verification and retries; disclose hardware/precision/concurrency, length distribution, cold start and costs. Head-only speed is a separate diagnostic.",
+    "thresholds": "Quality, review-budget and cost limits remain unset until our business error costs and baseline are established; select on dev/calibration then freeze for test. No imported leaderboard, 5% risk or model-score cutoff.",
+    "reporting": "Per task, field, language/source and completeness; count/support and source-group uncertainty. Natural prevalence and enriched hard cases are reported separately; no external weighting scheme.",
+    "results": null
+  },
+  "historical_diagnostic": {
+    "entrypoint": "scripts/governance_benchmark.py",
+    "version": "w-governance-diagnostic-v1",
+    "role": "Historical tooling diagnostic only; its amount/entity/event templates, split ratios, probabilities and default thresholds do not define this extraction benchmark."
+  },
+  "model_review_pilot": {
+    "contract": "benchmarks/mind-primary-event-v1.json",
+    "status": "Caller-supplied configuration; no observed run or acceptance result is distributed.",
+    "label_tier": "Model-reviewed silver; not independently adjudicated human gold.",
+    "split_scope": "Use frozen source-only train/dev/calibration/test splits; keep evaluation documents and prior groups disjoint.",
+    "remaining": "Independent adjudication and the full prompt, model, data and runtime acceptance remain caller responsibilities."
+  }
+}

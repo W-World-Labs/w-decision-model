@@ -1,0 +1,143 @@
+{
+  "protocol_id": "mind-knowledge-graph-v4",
+  "version": 4,
+  "objective": "Source-grounded scientific and general factual entities, typed relations and coreference; properties and event graphs remain future task-aligned acceptance work.",
+  "input": {
+    "context_policy": "verbatim_source_v1",
+    "blocks": [
+      "fixed task and output schema",
+      "verbatim source with deterministic boundary markers",
+      "separate draft JSON when repairing or critiquing",
+      "explicit validation error code when repairing"
+    ],
+    "forbidden": [
+      "JSON-escaping the source inside another JSON string",
+      "reference entities at inference",
+      "cross-document conversation history",
+      "test/calibration labels in training or prompt development"
+    ],
+    "annotation_context": "512-codepoint verbatim evidence windows with128overlap, stable block ids; compiler requires a unique exact quote inside the selected block and resolves original source offsets without fuzzy matching.",
+    "domain_scope": "FineWeb:7named-general entity types and10explicit general relations. SciERC:6scientific entity types and7scientific relations. Scope is known task metadata, not reference mentions."
+  },
+  "annotation": {
+    "system": "existing Mind Flask queue and private CPU worker",
+    "candidates": 5000,
+    "source": "HuggingFaceFW/fineweb@9bb295ddab0e05d785b879661af7260fed5140fc sample/10BT",
+    "source_counts": {
+      "train": 3514,
+      "dev": 530,
+      "calibration": 488,
+      "test": 468
+    },
+    "split": "Domain hash frozen before annotation; exact/512-character-prefix dedup; unchanged whole documents only",
+    "pipeline": "extract -> local schema/evidence/student admission -> at most one source-only repair -> revalidate -> stateless same-model critique -> accept or retain rejection",
+    "tier": "model-reviewed silver, never human gold",
+    "guard": "At the first batch boundary with at least128reviewed records, stop if fewer than8accepted. All trials retained; no automatic rebilling of unknown results.",
+    "cache": "Version/instruction/schema/content/model/parameters-aware; no shared conversation state",
+    "task_version": "source-grounded-graph-v4.general1.index1"
+  },
+  "decoding": {
+    "policy": "two_stage_lmfe_v1",
+    "upstream": "https://github.com/noamgat/lm-format-enforcer/tree/817f944fcc8851917c40300a47f62d1defc3ffc3",
+    "phases": [
+      "entity types and source quotes; executor assigns local ids",
+      "relations and coreference constrained to predicted entity ids, no self edges"
+    ],
+    "normalization": "Deduplicate symmetric edges; merge overlapping coreference components. Preserve raw phase outputs and normalization counters. Never delete unsupported source claims to inflate model scores.",
+    "limits": {
+      "context": 6144,
+      "max_new_tokens_per_stage": 3072,
+      "entities": 64,
+      "relations": 192
+    },
+    "termination": "Stop at the first complete JSON object, rather than waiting for EOS while trailing whitespace consumes the output budget.",
+    "scoring": "Score raw claims with invalid/duplicate penalties. Report normalized executor JSON/reference compliance separately."
+  },
+  "evaluation": {
+    "human_reference": "New SciERC cohort64/8/8/16 excluding all48prior experimental documents/content hashes",
+    "training": "All admitted FineWeb train rows plus64SciERC train references",
+    "dev": {
+      "scierc": 8,
+      "fineweb_silver": 8
+    },
+    "calibration": {
+      "scierc": 8,
+      "fineweb_silver": 8
+    },
+    "test": {
+      "scierc": 16,
+      "fineweb_silver": 16
+    },
+    "selection": "Source-hash rank among admitted references, not model scores or relation density; admission bias disclosed",
+    "report": "Separate per-cohort entity/relation/coreference F1, JSON shape, referential consistency, source grounding, caps, latency and memory. Pooled scores are diagnostic only.",
+    "scorer": "Component-wise matches; bad facts countFP and missing references FN; retain correct siblings. One-edge decision/pointer branch reported separately.",
+    "candidate_test": "Evaluate the sole fixed120-step candidate once even if development fails; never use test results to select retries. Development and test gates must both pass before any weight backup."
+  },
+  "training": {
+    "host": "Separately authorized caller-supplied host and GPU, selected explicitly by MIND_GPU_UUID",
+    "base": "original Qwen3.5-4B BF16",
+    "framework": "pinned native Transformers/PEFT DecisionModel/DecisionTrainer; shared LoRA plus decision and pointer losses",
+    "steps": 120,
+    "rounds": 1,
+    "microbatch": 1,
+    "accumulation": 8,
+    "max_training_minutes": 30,
+    "max_phase_minutes": 45,
+    "max_loop_minutes": 120,
+    "baseline": "Same frozen data/code/precision/constrained decoding policy before training; calibration remains unused",
+    "retention": "All owned/local weights and records remain local, regardless of quality gates; no cloud or public release.",
+    "annotation_wait_minutes": 240
+  },
+  "backup": "Owned/local tasks: local files and hashed snapshots only. No rclone, Drive upload or cloud-receipt dependency. Existing earlier archives remain untouched. Drive is reserved for explicitly authorized Colab tasks; Colab remains stopped.",
+  "limitations": [
+    "FineWeb has no KG gold labels; same-model critique is correlated.",
+    "Internal SciERC subset is not an official leaderboard score; pretraining overlap unknown.",
+    "Eligibility-filtered evaluation may be easier; preserve every rejection and denominator.",
+    "Constrained JSON and reference consistency do not establish semantic correctness.",
+    "A bounded120-step pilot does not establish production quality."
+  ],
+  "execution": {
+    "annotation": {
+      "pilot_reviewed": 128,
+      "pilot_min_accepted": 8,
+      "max_repairs": 1,
+      "checkpoint_records": 128,
+      "max_concurrency": 90,
+      "max_calls": 20000,
+      "max_job_usd": 5.0,
+      "max_wait_minutes": 240,
+      "start_workers": 4,
+      "annotation_max_tokens": 3072,
+      "critique_max_tokens": 384,
+      "max_backpressure_attempts": 3
+    },
+    "data": {
+      "min_silver_train": 64,
+      "min_positive_train_documents": 16,
+      "min_train_entity_types": 3,
+      "min_train_relation_types": 2,
+      "evaluation_quotas": {
+        "dev": 8,
+        "calibration": 8,
+        "test": 16
+      }
+    },
+    "training": {
+      "steps": 120,
+      "rounds": 1,
+      "max_training_minutes": 30,
+      "max_phase_minutes": 45,
+      "max_loop_minutes": 120,
+      "checkpoint_steps": 40,
+      "max_gpu_temperature_c": 80
+    },
+    "gates": {
+      "dev_gain": 0.02,
+      "pointer_retention": 0.9,
+      "max_null_fp": 0.2,
+      "constrained_json": true,
+      "test_policy": "single_fixed_candidate_even_if_dev_fails"
+    },
+    "storage_policy": "local_only"
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "protocol_id": "mind-myworld-primary-event-v1",
+  "status": "private feasibility pilot; model-reviewed silver, not human gold or production acceptance",
+  "parent_contract": "myworld-wdecision-extraction v1",
+  "task_id": "primary-event-actor-date-place-v1",
+  "guideline_version": "primary-event-actor-date-place-v3",
+  "guideline_source": "scripts/mind_myworld.py:GUIDELINE",
+  "input": "Frozen source.title, two newlines, source.excerpt. No upstream analysis, candidates or model outputs.",
+  "fields": {
+    "status": [
+      "happened",
+      "planned",
+      "unknown"
+    ],
+    "actor": "Principal named actor of ONE headline event; exact raw span or not mentioned.",
+    "date": "Explicit event-time expression, not publication time; no invented normalization.",
+    "place": "Explicit location of that event, not nationality or organizational name."
+  },
+  "target": "status plus actor/date/place, each null or {value,evidence}; exact supporting quote required.",
+  "uncertainty": "Annotator ambiguity, critic rejection, invalid/capped output or unsupported evidence is quarantined, never relabeled as a negative.",
+  "repeated_quotes": "Freeze every occurrence of the SAME exact supporting quotation. Train on earliest tokenizer-compatible occurrence; score any frozen equivalent value span.",
+  "coverage": "One primary event, three single contiguous spans; not exhaustive entity extraction or relation/time normalization gold.",
+  "annotation": {
+    "teacher": "nv-community/Qwen3.6-27B-NVFP4, existing local ModelOpt mixed-precision checkpoint",
+    "passes": "Blind source-only extraction followed by stateless critique using the SAME weights.",
+    "admission": "Structurally valid, unambiguous, critic accepts with zero errors; explicit tokenizer/context exclusions follow.",
+    "label_tier": "model-reviewed-silver",
+    "human_gold": false,
+    "limitation": "Correlated teacher errors and selection bias remain. Trainer's gold key is an API field, not human-label provenance.",
+    "minimum_feasibility_counts": {
+      "train": 64,
+      "dev": 16,
+      "calibration": 16,
+      "test": 16
+    },
+    "minimum_count_scope": "Engineering floor for bounded private pilots, set before inspecting evaluation annotations; not label-quality or statistical-power evidence.",
+    "review_protocol_id": "mind-myworld-model-review-v2",
+    "output_contract": "Six annotation keys; primary_event ambiguity is quarantined; critic emits only verdict and bounded enum error codes.",
+    "quota_selection": "When accepted_targets is frozen in the source bank, count only critic-accepted and student-tokenizer-compatible rows; preserve fixed per-split group order and all rejection/overshoot/unreviewed denominators."
+  },
+  "splits": {
+    "policy": "mind-source-document-time-v1",
+    "scope": "Separate document-time future-text benchmark; known entities can recur. Does not replace connected-v2.",
+    "old_registry": "Preserved unchanged; exclude every old direct source/URL/title/excerpt document key and its connected document group.",
+    "grouping": [
+      "source ID/versions",
+      "exact normalized title/excerpt",
+      "canonical URL excluding tracking parameters",
+      "shared normalized 512-character excerpt prefix"
+    ],
+    "boundary_groups": "Quarantine groups crossing temporal cutoffs; never row-randomize.",
+    "cutoffs_unix": [
+      1793868654,
+      1794043205,
+      1794315747
+    ],
+    "selection": "Deterministic hash rank of one representative per group, fixed before annotation. Initial 1088 queue expanded before any evaluation annotations were inspected/produced, using the same fixed rank, groups and cutoffs.",
+    "review_queue_counts": {
+      "train": 768,
+      "dev": 192,
+      "calibration": 192,
+      "test": 256
+    },
+    "review_queue_scope": "The counts above describe the original V2 pilot queue. Each frozen bank manifest is authoritative for its own candidate counts; V3 fresh-100 uses 4096/1024/768/1536 candidates with accepted targets 100/24/16/40 and excludes all 1408 previously reviewed document groups.",
+    "uses": {
+      "train": "learning",
+      "dev": "development",
+      "calibration": "future calibration only; untouched in first run",
+      "test": "final report only"
+    }
+  },
+  "evaluation": {
+    "baseline": "Original BF16 model before adapter training, same frozen data/prompt/budget for each capacity comparison.",
+    "paths": [
+      "original generation",
+      "trained generation",
+      "trained decision + pointer"
+    ],
+    "metrics": [
+      "status accuracy",
+      "per-field and aggregate span TP/FP/FN/F1",
+      "field/record exact",
+      "null false positives",
+      "invalid/missing/capped outputs",
+      "latency/throughput/memory"
+    ],
+    "normalization": "Exact Unicode code-point offsets only. No fuzzy or post-hoc alias matching.",
+    "coverage": "Report full source, review queue, review acceptance and tokenizer-admission denominators. Subset metrics do not describe all MyWorld documents.",
+    "budget": {
+      "max_context_tokens": 4096,
+      "max_new_tokens": 384,
+      "temperature": 0
+    },
+    "null_threshold": "Fixed 0.5 engineering default; uncalibrated; not a business risk policy.",
+    "prompt_comparison": "V2 and V3 original-model prompts are fixed before new annotation; compare both on identical new references before V3 finetuning. Test scores do not select a prompt."
+  },
+  "privacy": "Private processing and user-authorized Drive backup. User additionally authorized DeepSeek Eco via OpenGateway on 2026-11-14 for training-data annotation/review; its separate train100 audit does not modify the frozen trial labels or use test inputs. No public data/weight release.",
+  "prompt_versioning": "Review/admission/training manifests must match the exact guideline version and SHA256. Archived V2 size comparisons use frozen code. The inspected old V2 test is now a historical development diagnostic; it is not a new held-out claim for V3. V3 prompts are frozen before the fresh cohort is annotated; fresh test outputs do not select or revise prompts."
+}

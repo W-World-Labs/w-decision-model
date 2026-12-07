@@ -1,0 +1,52 @@
+{
+  "protocol_id": "mind-knowledge-graph-v1",
+  "version": 1,
+  "objective": "Extract source-grounded key structures for knowledge graphs: entity mentions and types, relations, coreference, and subsequently supported properties and events.",
+  "primary_input": "Frozen source text only; no supplied reference entities, triples, producer analysis, annotations or prior accepted graph.",
+  "primary_output": {
+    "entities": "List of [exact source quote, zero-based overlapping occurrence index, entity type]",
+    "relations": "List of [head entity index, relation label, tail entity index]",
+    "coreference": "Disjoint clusters of at least two entity indices",
+    "provenance": "Executor resolves entity quotes to Unicode code point spans in the immutable input, preserving source document ID and SHA256. Exact quote validity is separate from semantic correctness."
+  },
+  "current_pilot": {
+    "source": "SciERC official raw BRAT references, source URL and exact archive hash pinned in the dataset manifest",
+    "schema": "Scientific entity types and relations defined in scripts/mind_graph.py; COREF is scored separately from relations",
+    "counts": {
+      "train": 8,
+      "dev": 2,
+      "calibration": 2,
+      "test": 4
+    },
+    "split": "Document-ID hash partitions and fixed hash-rank quotas; internal subset, not official SciERC split or leaderboard score",
+    "training": "Original Qwen3.5-4B BF16 + native Transformers/PEFT DecisionModel/DecisionTrainer; one optimizer step, eight accumulation microbatches, LoRA rank16. Nonzero step learning rate; bounded runtime; no quality promotion.",
+    "heads": "Complete graph generation plus one auxiliary primary-relation decision and head/tail/evidence pointers. Auxiliary branch is not a complete graph extractor.",
+    "comparison": "Original and trained generation use identical source-only prompt, 4096 context and 1536 output budget; no source or reference truncation; exclusions reported.",
+    "selection": "One frozen recipe and candidate; no prompt or training changes based on frozen test scores. Calibration labels unused."
+  },
+  "metrics": [
+    "entity exact span+type micro precision/recall/F1",
+    "relation exact typed endpoints+label micro precision/recall/F1",
+    "coreference pairwise micro precision/recall/F1",
+    "whole-graph exact match",
+    "invalid or missing output rate",
+    "source quote resolution",
+    "nonreference predicted relations",
+    "token truncation",
+    "latency, throughput and peak memory",
+    "auxiliary primary-edge decision/span results reported separately"
+  ],
+  "parsing_dependencies": {
+    "WebMainBench": "Eight frozen, distinct-domain pages; all cc-* annotation attributes removed before tool/model inputs. Pinned upstream ROUGE5 implementation and human markdown references.",
+    "olmOCR-bench": "Four frozen pages from four categories; pypdf/PyMuPDF outputs scored with pinned official checks. Unsupported checks remain failures with explicit counts.",
+    "interpretation": "Parsing scores measure front-end source fidelity, not knowledge-graph correctness. Independent benchmark tracks do not establish end-to-end raw-PDF-to-graph quality."
+  },
+  "limitations": [
+    "One step verifies engineering only; no production capability claim",
+    "Tiny scientific subset does not establish news-domain or multilingual performance",
+    "Properties, event graphs and cross-document entity identity remain separate unimplemented acceptance tasks",
+    "Public benchmark pretraining contamination is unknown",
+    "Model/library/data licenses and permitted uses remain separate; keep research data and weights private"
+  ],
+  "backup": "Current owned/local tasks use local files and hashed snapshots only. Legacy cloud archives are outside this source distribution and remain unchanged."
+}

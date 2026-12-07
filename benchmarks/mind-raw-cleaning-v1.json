@@ -1,0 +1,67 @@
+{
+  "protocol_id": "mind-raw-cleaning-v1",
+  "version": 1,
+  "objective": "Acquire raw data from declared sources, choose bounded cleaning/repair actions, and emit traceable clean records with abstention.",
+  "input_families": [
+    "MyWorld news observations",
+    "arXiv PDFs and source metadata"
+  ],
+  "input_contract": [
+    "source ID/version/URL",
+    "raw artifact references and hashes",
+    "parser attempts with provenance",
+    "observed structural quality facts",
+    "explicit collection/cleaning policy"
+  ],
+  "model_output": {
+    "decision": [
+      "keep",
+      "repair",
+      "review",
+      "quarantine"
+    ],
+    "action_allowlist": [
+      "fetch_declared_source",
+      "parse_document",
+      "retry_parser",
+      "normalize_newlines",
+      "normalize_unicode_nfc",
+      "normalize_line_end_spaces",
+      "flag_duplicate",
+      "emit_clean_record",
+      "request_review"
+    ],
+    "required": [
+      "decision",
+      "actions",
+      "issues",
+      "evidence_pointers",
+      "cleaned_artifact_ref"
+    ],
+    "missing_evidence": "abstain/review; never invent source content or permissions"
+  },
+  "executor_boundary": "Model proposes actions; a checked executor owns HTTP/file access, parsing, hashes, mutations and receipts. Only declared sources and versioned artifacts are eligible. No arbitrary shell or unrestricted URLs.",
+  "reference_tiers": {
+    "deterministic": "hashes, source identity, controlled corruptions and declared structural/normalization rules",
+    "silver": "model-proposed semantic cleaning decisions with separate critique",
+    "human": "only explicitly adjudicated samples with reviewer provenance"
+  },
+  "metrics": [
+    "collection_success_and_coverage",
+    "parse_completeness",
+    "duplicate_precision_recall",
+    "supported_normalization",
+    "false_deletion_rate",
+    "quarantine_recall",
+    "evidence_fidelity",
+    "repair_recovery_rate",
+    "abstention",
+    "latency_cost_memory"
+  ],
+  "data_policy": "Preserve raw and all failed attempts; cleaning creates a separately hashed view. Group by source document across variants/pages/chunks. Split before labeling/optimization. Never feed test/calibration targets back into train.",
+  "smoke_policy": "Default one optimizer step and one round verifies engineering only. Existing event-extraction adapters are not raw-cleaning model checkpoints. Quality acceptance needs task-aligned annotations and independent evaluation; smoke weights stay local.",
+  "current_corpus": {
+    "status": "caller_supplied_not_distributed"
+  },
+  "scope": "Internal domain contract; does not change MyWorld capture schema or its cross-project delivery contract. Not a claim of trained-model capability."
+}

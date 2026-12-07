@@ -1,0 +1,892 @@
+{
+  "protocol_id": "mind-paper-framework-v1",
+  "version": 1,
+  "objective": "Evidence-grounded multidimensional research-paper parsing and knowledge graphs; dimension coverage is not a claim of trained capability.",
+  "dimensions": [
+    {
+      "id": "identity",
+      "label": "文献身份",
+      "execution": "metadata",
+      "fields": [
+        "title",
+        "authors",
+        "affiliations",
+        "identifiers",
+        "version",
+        "venue",
+        "dates",
+        "language",
+        "license",
+        "funding",
+        "conflicts"
+      ]
+    },
+    {
+      "id": "document_structure",
+      "label": "文档结构",
+      "execution": "parser",
+      "fields": [
+        "pages",
+        "reading_order",
+        "sections",
+        "paragraphs",
+        "sentences",
+        "footnotes",
+        "appendices",
+        "references",
+        "layout_regions"
+      ]
+    },
+    {
+      "id": "problem",
+      "label": "研究问题与背景",
+      "execution": "research",
+      "fields": [
+        "research_question",
+        "task",
+        "motivation",
+        "gap",
+        "scope",
+        "assumptions",
+        "prior_constraints"
+      ]
+    },
+    {
+      "id": "contributions",
+      "label": "贡献与主张",
+      "execution": "research",
+      "fields": [
+        "contribution",
+        "novelty_claim",
+        "hypothesis",
+        "attribution",
+        "claim_polarity",
+        "certainty",
+        "author_claim_vs_verified_fact"
+      ]
+    },
+    {
+      "id": "methods",
+      "label": "方法与模型",
+      "execution": "methods",
+      "fields": [
+        "method",
+        "model",
+        "architecture",
+        "algorithm",
+        "components",
+        "objective",
+        "procedure",
+        "inputs",
+        "outputs",
+        "dependencies"
+      ]
+    },
+    {
+      "id": "data",
+      "label": "数据与材料",
+      "execution": "data",
+      "fields": [
+        "dataset",
+        "source",
+        "sampling",
+        "size",
+        "population",
+        "split",
+        "preprocessing",
+        "annotation",
+        "license",
+        "leakage_controls"
+      ]
+    },
+    {
+      "id": "experiments",
+      "label": "实验设计",
+      "execution": "experiments",
+      "fields": [
+        "experiment",
+        "protocol",
+        "setting",
+        "hyperparameters",
+        "training_setup",
+        "hardware",
+        "compute",
+        "seeds",
+        "controls",
+        "baselines"
+      ]
+    },
+    {
+      "id": "results",
+      "label": "结果与测量",
+      "execution": "results",
+      "fields": [
+        "metric",
+        "raw_value",
+        "unit",
+        "direction",
+        "uncertainty",
+        "confidence_interval",
+        "significance",
+        "conditions",
+        "aggregation",
+        "negative_result"
+      ]
+    },
+    {
+      "id": "comparisons",
+      "label": "对照与消融",
+      "execution": "experiments",
+      "fields": [
+        "baseline",
+        "comparable_conditions",
+        "ablation",
+        "component_effect",
+        "sensitivity",
+        "robustness",
+        "out_of_distribution"
+      ]
+    },
+    {
+      "id": "formalism",
+      "label": "理论与形式化",
+      "execution": "schema_only",
+      "fields": [
+        "definitions",
+        "notation",
+        "equations",
+        "variables",
+        "units",
+        "assumptions",
+        "theorems",
+        "proof_dependencies",
+        "complexity"
+      ]
+    },
+    {
+      "id": "visual_evidence",
+      "label": "图表与多模态证据",
+      "execution": "schema_only",
+      "fields": [
+        "figure",
+        "caption",
+        "panels",
+        "axes",
+        "legend",
+        "table",
+        "row_headers",
+        "column_headers",
+        "cells",
+        "merged_cells",
+        "table_footnotes"
+      ]
+    },
+    {
+      "id": "argumentation",
+      "label": "论证与证据链",
+      "execution": "schema_only",
+      "fields": [
+        "claim",
+        "evidence",
+        "support",
+        "contradiction",
+        "qualification",
+        "causal_vs_correlational",
+        "scope_of_inference"
+      ]
+    },
+    {
+      "id": "limitations",
+      "label": "局限与失败边界",
+      "execution": "limitations",
+      "fields": [
+        "limitation",
+        "failure_case",
+        "unvalidated_assumption",
+        "threat_to_validity",
+        "external_validity",
+        "future_work"
+      ]
+    },
+    {
+      "id": "reproducibility",
+      "label": "复现与资源",
+      "execution": "artifacts",
+      "fields": [
+        "code",
+        "weights",
+        "data",
+        "environment",
+        "dependencies",
+        "versions",
+        "commands",
+        "access_conditions",
+        "missing_details",
+        "reproducibility_evidence"
+      ]
+    },
+    {
+      "id": "related_work",
+      "label": "引用与研究脉络",
+      "execution": "related_work",
+      "fields": [
+        "citation",
+        "citation_context",
+        "citation_intent",
+        "prior_method",
+        "extension",
+        "criticism",
+        "comparison",
+        "entity_resolution"
+      ]
+    },
+    {
+      "id": "ethics",
+      "label": "伦理与风险",
+      "execution": "schema_only",
+      "fields": [
+        "privacy",
+        "consent",
+        "fairness",
+        "dual_use",
+        "safety",
+        "environmental_cost",
+        "ethics_approval",
+        "disclosures"
+      ]
+    },
+    {
+      "id": "applicability",
+      "label": "适用性与迁移",
+      "execution": "schema_only",
+      "fields": [
+        "application",
+        "intended_use",
+        "requirements",
+        "cost",
+        "deployment",
+        "generalization",
+        "transfer_limits"
+      ]
+    },
+    {
+      "id": "lineage",
+      "label": "版本与研究演化",
+      "execution": "metadata",
+      "fields": [
+        "preprint_versions",
+        "corrections",
+        "retractions",
+        "superseded_claims",
+        "artifact_revisions",
+        "follow_up"
+      ]
+    },
+    {
+      "id": "quality",
+      "label": "解析质量与数据治理",
+      "execution": "executor",
+      "fields": [
+        "source_hash",
+        "parser_version",
+        "observed_scope",
+        "coverage",
+        "unreadable_regions",
+        "ocr_status",
+        "alignment",
+        "duplicates",
+        "quarantine",
+        "review_status"
+      ]
+    },
+    {
+      "id": "synthesis",
+      "label": "跨论文比较与综合",
+      "execution": "schema_only",
+      "fields": [
+        "shared_problem",
+        "comparable_setup",
+        "aligned_metrics",
+        "method_families",
+        "agreement",
+        "conflict",
+        "evidence_strength",
+        "unresolved_questions"
+      ]
+    }
+  ],
+  "modules": {
+    "research": {
+      "types": [
+        "Task",
+        "OtherScientificTerm",
+        "Generic",
+        "Contribution",
+        "Claim",
+        "Assumption",
+        "Method",
+        "Model"
+      ],
+      "relations": [
+        "ADDRESSES",
+        "PROPOSES",
+        "SUPPORTS",
+        "FEATURE-OF",
+        "HYPONYM-OF"
+      ],
+      "instruction": "Extract explicit research problems, contributions and claims, keeping author claims and assumptions distinct. A claim is a short exact source proposition, never an invented summary."
+    },
+    "methods": {
+      "types": [
+        "Task",
+        "Method",
+        "Model",
+        "OtherScientificTerm",
+        "Generic"
+      ],
+      "relations": [
+        "USED-FOR",
+        "PART-OF",
+        "FEATURE-OF",
+        "PROPOSES",
+        "ADDRESSES"
+      ],
+      "instruction": "Extract methods, model components and their explicit task/part relationships."
+    },
+    "data": {
+      "types": [
+        "Material",
+        "Task",
+        "Method",
+        "OtherScientificTerm",
+        "DatasetSplit"
+      ],
+      "relations": [
+        "USED-FOR",
+        "PART-OF",
+        "TRAINED-ON",
+        "EVALUATED-ON"
+      ],
+      "instruction": "Extract named datasets/materials, explicit splits, and supported training/evaluation use."
+    },
+    "experiments": {
+      "types": [
+        "Experiment",
+        "Method",
+        "Model",
+        "Task",
+        "Material",
+        "Metric",
+        "Baseline"
+      ],
+      "relations": [
+        "EVALUATED-ON",
+        "MEASURED-BY",
+        "COMPARE",
+        "ABLATES",
+        "USED-FOR",
+        "PART-OF"
+      ],
+      "instruction": "Extract experiments, baselines and ablations only when the source states the setup or comparison. Do not equate mentioning two methods with comparing them."
+    },
+    "results": {
+      "types": [
+        "Method",
+        "Model",
+        "Material",
+        "Task",
+        "Metric",
+        "Measurement",
+        "Claim",
+        "Experiment"
+      ],
+      "relations": [
+        "REPORTS",
+        "MEASURED-BY",
+        "EVALUATED-ON",
+        "OUTPERFORMS",
+        "SUPPORTS"
+      ],
+      "instruction": "Extract literal quantitative/qualitative results with method, dataset and metric when supplied. Measurement quotes preserve raw values, units and qualifiers. Never invent normalization, significance, a comparison or conditions."
+    },
+    "limitations": {
+      "types": [
+        "Method",
+        "Model",
+        "Task",
+        "Limitation",
+        "Assumption",
+        "Claim"
+      ],
+      "relations": [
+        "LIMITED-BY",
+        "SUPPORTS",
+        "FEATURE-OF"
+      ],
+      "instruction": "Extract explicit limitations, assumptions and failure claims. Absence from this source is not evidence that the paper has no limitations."
+    },
+    "artifacts": {
+      "types": [
+        "Method",
+        "Model",
+        "Material",
+        "Artifact"
+      ],
+      "relations": [
+        "RELEASES",
+        "PART-OF",
+        "USED-FOR"
+      ],
+      "instruction": "Extract explicitly mentioned code, model, data and reproduction resources. Copy literal names/URLs; do not infer artifact availability."
+    },
+    "related_work": {
+      "types": [
+        "Method",
+        "Model",
+        "Task",
+        "Material",
+        "OtherScientificTerm",
+        "Work"
+      ],
+      "relations": [
+        "CITES",
+        "COMPARE",
+        "PART-OF",
+        "USED-FOR",
+        "IMPROVES-ON"
+      ],
+      "instruction": "Extract explicitly attributed prior work and method relationships. Do not attribute prior-work claims to this paper, or invent bibliography identities from a numeric citation."
+    }
+  },
+  "common_contract": {
+    "document_identity": [
+      "source_id",
+      "revision",
+      "source_sha256",
+      "parser_version"
+    ],
+    "observed_scope": [
+      "abstract",
+      "body_passage",
+      "table",
+      "formula",
+      "caption",
+      "full_document"
+    ],
+    "coverage_states": [
+      "observed_supported",
+      "not_found_in_observed_scope",
+      "not_observed",
+      "ambiguous",
+      "parse_failed",
+      "not_applicable"
+    ],
+    "evidence": [
+      "source_view_id",
+      "block_id",
+      "exact_quote",
+      "executor_resolved_character_span",
+      "page_and_bbox_only_when_parser_supplies_them"
+    ],
+    "claim_qualifiers": [
+      "attribution",
+      "polarity",
+      "certainty",
+      "conditions",
+      "author_report_vs_independently_verified"
+    ],
+    "measurement": [
+      "raw_value",
+      "raw_unit",
+      "metric",
+      "dataset",
+      "method",
+      "experiment",
+      "conditions",
+      "uncertainty",
+      "normalization_provenance"
+    ],
+    "graph_rules": [
+      "Every node, edge and property requires source evidence.",
+      "Do not turn a missing field into a negative paper-level claim.",
+      "No outside-knowledge completion or fuzzy evidence repair.",
+      "Claim support is not independent verification of truth.",
+      "Keep binary edges and n-ary experiment/measurement records distinct.",
+      "Cross-paper identity is separate from within-document mention coreference."
+    ]
+  },
+  "rollout": {
+    "metadata": "Existing captured source metadata; no generative reconstruction.",
+    "parser": "Existing immutable PDF/text views; table/formula/layout extraction is not yet validated.",
+    "graph_annotation": "Eight source-scoped text modules; automatic labels are silver.",
+    "training": "Only admitted text-module graphs enter this round; broad qualifier/n-ary/table/formula schemas are not claimed as trained.",
+    "benchmark": "Retain SciERC-compatible human-reference track; report paper-module silver separately and by dimension."
+  },
+  "governance": {
+    "storage": "local_only",
+    "historical_arxiv_governance_cohort": "Retired for independent acceptance if its papers enter KG training; preserve old scores and artifacts.",
+    "independent_evaluation": "New paper identities and fresh reference documents, frozen before model inference; no test-driven retries."
+  },
+  "sources": [
+    {
+      "name": "GROBID fulltext and PDF coordinates",
+      "url": "https://grobid.readthedocs.io/en/latest/training/fulltext/"
+    },
+    {
+      "name": "Docling document structure and provenance",
+      "url": "https://docling-project.github.io/docling-graph/fundamentals/graph-management/provenance/"
+    },
+    {
+      "name": "SciREX document-level n-ary relations",
+      "url": "https://github.com/allenai/SciREX"
+    },
+    {
+      "name": "ORKG contribution templates",
+      "url": "https://academy.orkg.org/courses/template-course.html"
+    }
+  ],
+  "record_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "document_id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "source_revision": {
+        "type": "string",
+        "minLength": 1
+      },
+      "source_view_id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "observed_scope": {
+        "enum": [
+          "abstract",
+          "body_passage",
+          "table",
+          "formula",
+          "caption",
+          "full_document"
+        ]
+      },
+      "dimensions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/dimension"
+        },
+        "minItems": 0
+      },
+      "evidence": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/evidence"
+        },
+        "minItems": 0
+      }
+    },
+    "required": [
+      "document_id",
+      "source_revision",
+      "source_view_id",
+      "observed_scope",
+      "dimensions",
+      "evidence"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "evidence": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_view_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "block_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 1
+          },
+          "page": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "bbox": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "source_view_id",
+          "block_id",
+          "quote"
+        ],
+        "additionalProperties": false
+      },
+      "qualifiers": {
+        "type": "object",
+        "properties": {
+          "attribution": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "polarity": {
+            "enum": [
+              "affirmed",
+              "negated",
+              "conditional",
+              "unknown"
+            ]
+          },
+          "certainty": {
+            "enum": [
+              "asserted",
+              "hedged",
+              "hypothesized",
+              "unknown"
+            ]
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 0
+          },
+          "verification": {
+            "enum": [
+              "author_report",
+              "source_observation",
+              "independently_verified",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "polarity",
+          "certainty",
+          "verification"
+        ],
+        "additionalProperties": false
+      },
+      "measurement": {
+        "type": "object",
+        "properties": {
+          "raw_value": {
+            "type": "string",
+            "minLength": 1
+          },
+          "raw_unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metric_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dataset_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "method_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "experiment_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 0
+          },
+          "uncertainty": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "raw_value",
+          "evidence_ids"
+        ],
+        "additionalProperties": false
+      },
+      "finding": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "entity",
+              "binary_relation",
+              "claim",
+              "measurement",
+              "experiment",
+              "table_cell",
+              "formula",
+              "citation",
+              "artifact",
+              "quality_issue"
+            ]
+          },
+          "subject_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "predicate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "object_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "raw_value": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "qualifiers": {
+            "$ref": "#/$defs/qualifiers"
+          },
+          "measurement": {
+            "$ref": "#/$defs/measurement"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "evidence_ids"
+        ],
+        "additionalProperties": false
+      },
+      "dimension": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "enum": [
+              "identity",
+              "document_structure",
+              "problem",
+              "contributions",
+              "methods",
+              "data",
+              "experiments",
+              "results",
+              "comparisons",
+              "formalism",
+              "visual_evidence",
+              "argumentation",
+              "limitations",
+              "reproducibility",
+              "related_work",
+              "ethics",
+              "applicability",
+              "lineage",
+              "quality",
+              "synthesis"
+            ]
+          },
+          "status": {
+            "enum": [
+              "observed_supported",
+              "not_found_in_observed_scope",
+              "not_observed",
+              "ambiguous",
+              "parse_failed",
+              "not_applicable"
+            ]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/finding"
+            },
+            "minItems": 0
+          },
+          "missing_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "findings"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "record_schema_scope": "Executable record shape for the complete framework. Current training projects8text graph modules into canonical mention graphs; this does not train every richer record kind."
+}
