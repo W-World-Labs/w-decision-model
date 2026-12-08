@@ -83,7 +83,7 @@ def score(rows, predictions):
                 spans[f] = guess
         aligned.append(dict(row,spans=spans))
     result = base_score(aligned, predictions)
-    result['scope'] = 'Private source-only primary-event pilot against 27B model-reviewed silver; not human gold.'
+    result['scope'] = 'Private source-only primary-event pilot against model-reviewed silver; not human gold.'
     c = result['counts']
     for field in FIELDS:
         gold_null = sum(r['spans'][field] is None for r in rows)

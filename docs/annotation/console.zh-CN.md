@@ -11,6 +11,12 @@ silver，不是独立人工裁定的 gold。
 见 console/licenses/INDEX.md。用户自行供应经授权的 Python 环境、SSH
 配置和主机；checkout 不会安装或运行产品。
 
+CPU worker 使用独立的 `requirements/annotation.txt`，包含 JSON Schema、Jinja2
+及与训练环境一致的 Transformers/tokenizers。仅安装 tokenizer 依赖不能保证
+`apply_chat_template` 可用；真实准入会渲染学生模型的聊天模板。
+worker 不需要加载模型权重或使用 GPU。SSH 源码快照包含 `mind_models.py`，
+用于选择同一模型的 tokenizer 目录。
+
 严格示例路径必须在控制器、worker、备份 helper 中一致：
 `/private/decision-data/` 存候选库、缓存与快照，`/private/decision-runs/`
 存隔离源码、运行和 worker Python，`/private/models/` 存用户自行供应的原模型。

@@ -52,6 +52,7 @@ notebooks/legacy/decision_l4.ipynb
 notebooks/legacy/decision_small_l4.ipynb
 notebooks/mind_4b_colab.ipynb
 notebooks/mind_4b_local.ipynb
+requirements/annotation.txt
 requirements/benchmarks.txt
 requirements/ci.txt
 requirements/cleaning.txt

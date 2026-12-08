@@ -25,7 +25,7 @@ MODEL=PROVIDER.model
 SPLITS=('train','dev','calibration','test')
 REMOTE_ROOT='/private/decision-runs/runtime/api-console'
 DATA_ROOT='/private/decision-data/mind-api-console'
-FILES=('mind_api.py','mind_provider.py','mind_api_remote.py','review_myworld.py','prepare_myworld.py','mind_myworld.py','mind_data.py','mind_graph.py','mind_json.py','mind_paper.py','prepare_mind_myworld.py','backup_private.py')
+FILES=('mind_api.py','mind_provider.py','mind_api_remote.py','mind_models.py','review_myworld.py','prepare_myworld.py','mind_myworld.py','mind_data.py','mind_graph.py','mind_json.py','mind_paper.py','prepare_mind_myworld.py','backup_private.py')
 
 
 def default_task(demo=False):

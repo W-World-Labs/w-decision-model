@@ -117,8 +117,9 @@ class MindCollator:
         sequences,labels = [],[]
         for row in rows:
             examples=GENERATION_EXAMPLES(row,self.tok) if GENERATION_EXAMPLES else [(generation_prompt(row,self.tok),row['target'])]
+            visit=self.visits[row['id']]
+            if self.training:self.visits[row['id']]+=1
             if self.training and GENERATION_EXAMPLES:
-                visit=self.visits[row['id']];self.visits[row['id']]+=1
                 selected=[examples[0]]
                 self.stage_samples['entities']+=1
                 if len(examples)>1:
@@ -296,6 +297,8 @@ def main(args):
     if 'model_profile' in manifest:
         assert manifest['model_profile']==args.model_profile,'Dataset model profile changed; rebuild tokenizer-dependent admission.'
         assert manifest['tokenizer_sha256']==sha(tokenizer_directory(args.base)/'tokenizer.json'),'Dataset tokenizer changed; rebuild admission.'
+    if 'student_admission' in manifest:
+        assert manifest['student_admission']['tokenizer_sha256']==sha(tokenizer_directory(args.base)/'tokenizer.json'),'Student admission tokenizer changed; rebuild admission.'
     adapter='mind_data'
     if manifest['protocol_id']=='mind-myworld-primary-event-v1':
         adapter='mind_myworld'
